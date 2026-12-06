@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { saveContact } from "@/actions/admin";
-import { formatMinutes } from "@/lib/hours";
+import { DEFAULT_SLOTS, formatMinutes, missingSlot, sortSlots } from "@/lib/hours";
 import { contactSchema, DAY_LABELS, openingHoursSchema, type Contact, type DayHours } from "@/lib/content/schema";
 import { StatusLine } from "./parts";
 import { useAdminAction } from "./useAdminAction";
@@ -21,8 +21,9 @@ export function ContactEditor({ contact, hours }: { contact: Contact; hours: Day
     WEEK_ORDER.map((day) => hours.find((d) => d.day === day) ?? { day, slots: [] }),
   );
 
+  // Plages toujours rangées dans l'ordre de la journée (matin puis après-midi)
   const updateDay = (day: number, slots: DayHours["slots"]) =>
-    setWeek((w) => w.map((d) => (d.day === day ? { day, slots } : d)));
+    setWeek((w) => w.map((d) => (d.day === day ? { day, slots: sortSlots(slots) } : d)));
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -84,7 +85,7 @@ function DayEditor({ day, onChange }: { day: DayHours; onChange: (slots: DayHour
           <input
             type="checkbox"
             checked={closed}
-            onChange={(e) => onChange(e.target.checked ? [] : [{ from: 510, to: 720 }])}
+            onChange={(e) => onChange(e.target.checked ? [] : DEFAULT_SLOTS)}
           />
           Fermé
         </label>
@@ -110,7 +111,8 @@ function DayEditor({ day, onChange }: { day: DayHours; onChange: (slots: DayHour
         <button
           type="button"
           className={styles.linkBtn}
-          onClick={() => onChange([...day.slots, { from: Math.min(day.slots[0].to + 60, 1260), to: 1080 }])}
+          // Rajoute la plage qui manque (matin ou après-midi) avec ses horaires par défaut
+          onClick={() => onChange([...day.slots, missingSlot(day.slots[0])])}
         >
           + Ajouter une plage
         </button>
