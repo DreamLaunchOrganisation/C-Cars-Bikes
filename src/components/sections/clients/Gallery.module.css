@@ -312,6 +312,14 @@
   cursor: default;
 }
 
+/* Sans largeur explicite, quand la photo est plus large que l'écran (mobile),
+   la figure se réduit à sa largeur minimale, où une image en max-width: 100%
+   compte pour 0 : la photo devenait minuscule. On prend la largeur naturelle,
+   plafonnée à celle de l'écran. */
+.lightbox figure:not(.withInfo) {
+  width: max-content;
+}
+
 .viewer {
   position: relative;
   display: flex;
