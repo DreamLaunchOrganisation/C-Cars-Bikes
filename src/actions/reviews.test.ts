@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/reviews", () => ({ refreshReviews: vi.fn() }));
+vi.mock("@/lib/reviews/store", () => ({
+  TooManyReviewsError: class extends Error {},
+  writeReview: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/content/store", () => ({ StorageNotConfiguredError: class extends Error {} }));
+
+import { refreshReviews } from "@/lib/reviews";
+import { writeReview } from "@/lib/reviews/store";
+import { initialReviewState } from "@/lib/reviews/schema";
+import { submitReview } from "./reviews";
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+};
+const longAgo = String(Date.now() - 60_000);
+const valid = { name: "Julien D.", rating: "4", comment: "Accueil sympa et travail soigné.", startedAt: longAgo };
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("submitReview", () => {
+  it("publie un avis valide et rafraîchit la liste", async () => {
+    const state = await submitReview(initialReviewState, form(valid));
+    expect(state.status).toBe("success");
+    expect(writeReview).toHaveBeenCalledWith({ name: "Julien D.", rating: 4, comment: "Accueil sympa et travail soigné." });
+    expect(refreshReviews).toHaveBeenCalled();
+  });
+
+  it("ignore en silence un robot (champ piège ou envoi trop rapide)", async () => {
+    expect((await submitReview(initialReviewState, form({ ...valid, website: "x" }))).status).toBe("success");
+    expect((await submitReview(initialReviewState, form({ ...valid, startedAt: String(Date.now()) }))).status).toBe("success");
+    expect(writeReview).not.toHaveBeenCalled();
+  });
+
+  it("renvoie les erreurs par champ et les valeurs saisies", async () => {
+    const state = await submitReview(initialReviewState, form({ ...valid, rating: "", comment: "Bof" }));
+    expect(state.status).toBe("error");
+    expect(Object.keys(state.errors ?? {}).sort()).toEqual(["comment", "rating"]);
+    expect(state.values?.name).toBe("Julien D.");
+    expect(writeReview).not.toHaveBeenCalled();
+  });
+});

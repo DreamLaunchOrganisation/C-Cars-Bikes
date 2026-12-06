@@ -22,8 +22,14 @@ vi.mock("@/lib/content", () => ({
   mutateContent: vi.fn(async (change: (c: SiteContent) => SiteContent) => (state.content = change(state.content))),
 }));
 vi.mock("@vercel/blob", () => ({ del: vi.fn(async () => {}) }));
+vi.mock("@/lib/reviews", () => ({ refreshReviews: vi.fn() }));
+vi.mock("@/lib/reviews/store", async (importOriginal) => ({
+  isReviewId: (await importOriginal<typeof import("@/lib/reviews/store")>()).isReviewId,
+  deleteReview: vi.fn(async () => {}),
+}));
 
 import { del } from "@vercel/blob";
+import { deleteReview } from "@/lib/reviews/store";
 import {
   addClientExtras,
   addPartner,
@@ -32,6 +38,7 @@ import {
   removeClientExtra,
   removeClientPhoto,
   removePartner,
+  removeReview,
   setPartnerHidden,
   saveContact,
   updateClientPhoto,
@@ -172,5 +179,16 @@ describe("actions admin", () => {
       await removeClientPhoto("client-autos-2");
       expect(del).toHaveBeenCalledWith(clientImg.src);
     });
+  });
+
+  it("supprime un avis", async () => {
+    const id = "reviews/001765000000000-AbC123.json";
+    expect(await removeReview(id)).toEqual({ ok: true });
+    expect(deleteReview).toHaveBeenCalledWith(id);
+  });
+
+  it("refuse de supprimer autre chose qu'un avis", async () => {
+    expect((await removeReview("content/000001765000000000.json")).ok).toBe(false);
+    expect((await removeReview("reviews/../content.json")).ok).toBe(false);
   });
 });

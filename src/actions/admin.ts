@@ -8,6 +8,8 @@ import { requireAdmin, UnauthorizedError } from "@/lib/admin/session";
 import { mutateContent } from "@/lib/content";
 import { appendItem, moveItem, removeItem, updateItem } from "@/lib/content/list-ops";
 import { ContentCorruptedError, StorageNotConfiguredError } from "@/lib/content/store";
+import { refreshReviews } from "@/lib/reviews";
+import { deleteReview, isReviewId } from "@/lib/reviews/store";
 import {
   clientPhotoSchema,
   contactSchema,
@@ -232,5 +234,15 @@ export async function saveContact(contact: Contact, openingHours: DayHours[]): P
     const validContact = contactSchema.parse(contact);
     const validHours = openingHoursSchema.parse(openingHours);
     await mutateContent((c) => ({ ...c, contact: validContact, openingHours: validHours }));
+  });
+}
+
+/* --- Avis des visiteurs ------------------------------------------------- */
+
+export async function removeReview(id: string): Promise<ActionResult> {
+  return run(async () => {
+    if (typeof id !== "string" || !isReviewId(id)) throw new InvalidInputError("Avis introuvable : rechargez la page.");
+    await deleteReview(id);
+    refreshReviews();
   });
 }

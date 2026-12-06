@@ -1,0 +1,14 @@
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.on {
+  color: var(--yellow);
+}
+
+.off {
+  color: var(--line);
+}

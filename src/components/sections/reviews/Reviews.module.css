@@ -20,3 +20,257 @@
   max-width: 560px;
   margin: 0 auto 30px;
 }
+
+.score {
+  color: var(--text);
+  font-size: 1.05rem;
+  margin: -6px auto 10px;
+}
+
+.score strong {
+  color: var(--yellow);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+/* ---------- Liste des avis ---------- */
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 10px 0 24px;
+  text-align: left;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.comment {
+  flex: 1;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.author {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.author time {
+  color: var(--muted);
+}
+
+.more {
+  margin-bottom: 28px;
+}
+
+/* ---------- Boutons et formulaire ---------- */
+
+.formZone {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.thanks {
+  color: var(--yellow);
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+  width: min(640px, 100%);
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  text-align: left;
+  animation: form-in 0.3s ease-out;
+}
+
+@keyframes form-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form {
+    animation: none;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.field label,
+.field legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0;
+}
+
+.field em {
+  color: var(--red);
+  font-style: normal;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 13px 14px;
+  color: var(--text);
+  font-size: 0.95rem;
+  transition: 0.2s;
+}
+
+.field textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 3px rgba(253, 242, 28, 0.15);
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+/* Note : 5 étoiles cliquables (boutons radio masqués) */
+.ratingRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.ratingInput {
+  display: flex;
+  gap: 4px;
+}
+
+.ratingInput label {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--line);
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+
+.ratingInput label:hover {
+  transform: scale(1.12);
+}
+
+.ratingInput .starOn {
+  color: var(--yellow);
+}
+
+.ratingInput label:has(input:focus-visible) {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.ratingLabel {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.error {
+  color: #ff6b72;
+  font-size: 0.8rem;
+}
+
+.formError {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(206, 0, 12, 0.1);
+  border: 1px solid rgba(206, 0, 12, 0.5);
+  color: #ff6b72;
+}
+
+.formFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.formFoot small {
+  color: var(--muted);
+}
+
+.formButtons {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 560px) {
+  .form {
+    padding: 20px 16px;
+  }
+  .ratingInput label {
+    width: 40px;
+    height: 40px;
+    font-size: 1.8rem;
+  }
+}

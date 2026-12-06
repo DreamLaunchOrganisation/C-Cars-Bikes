@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { logout } from "@/actions/admin-auth";
 import type { SiteContent } from "@/lib/content/schema";
+import type { Review } from "@/lib/reviews/schema";
 import { ClientsEditor } from "./ClientsEditor";
 import { ConfirmProvider } from "./ConfirmDialog";
 import { ContactEditor } from "./ContactEditor";
 import { PartnersEditor } from "./PartnersEditor";
+import { ReviewsEditor } from "./ReviewsEditor";
 import { SalesEditor } from "./SalesEditor";
 import styles from "./admin.module.css";
 
@@ -15,11 +17,20 @@ const TABS = [
   { id: "clients", label: "Nos clients" },
   { id: "sales", label: "Vente" },
   { id: "contact", label: "Coordonnées" },
+  { id: "reviews", label: "Avis" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
-export function AdminDashboard({ content, storageReady }: { content: SiteContent; storageReady: boolean }) {
+export function AdminDashboard({
+  content,
+  reviews,
+  storageReady,
+}: {
+  content: SiteContent;
+  reviews: Review[];
+  storageReady: boolean;
+}) {
   const [tab, setTab] = useState<TabId>("partners");
 
   return (
@@ -75,6 +86,7 @@ export function AdminDashboard({ content, storageReady }: { content: SiteContent
               hours={content.openingHours}
             />
           )}
+          {tab === "reviews" && <ReviewsEditor reviews={reviews} />}
         </div>
       </div>
     </ConfirmProvider>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { isAdmin } from "@/lib/admin/session";
 import { getContent } from "@/lib/content";
+import { getReviews } from "@/lib/reviews";
 import { isStorageConfigured } from "@/lib/content/store";
 
 export default function AdminPage() {
@@ -16,6 +17,6 @@ export default function AdminPage() {
 async function Dashboard() {
   // La session se lit à la requête (derrière Suspense) ; le proxy n'est qu'un confort
   if (!(await isAdmin())) redirect("/admin/login");
-  const content = await getContent();
-  return <AdminDashboard content={content} storageReady={isStorageConfigured()} />;
+  const [content, reviews] = await Promise.all([getContent(), getReviews()]);
+  return <AdminDashboard content={content} reviews={reviews} storageReady={isStorageConfigured()} />;
 }

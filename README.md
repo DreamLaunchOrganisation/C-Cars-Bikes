@@ -61,7 +61,8 @@ La page d'accueil reste **statique** (servie par le CDN de Vercel) : le contenu 
 - **Bandeau jaune** : ajouter, retirer, réordonner les logos partenaires (PNG/WebP détourés) ;
 - **Nos clients** : ajouter, retirer, réordonner les photos (onglets Motos / Autos) ;
 - **Vente** : publier, modifier, retirer, réordonner les annonces (photo + description) ;
-- **Coordonnées** : téléphone, e-mail (qui reçoit aussi les messages du formulaire) et horaires.
+- **Coordonnées** : téléphone, e-mail (qui reçoit aussi les messages du formulaire) et horaires ;
+- **Avis** : les avis laissés par les visiteurs (nom, note de 1 à 5, commentaire, sans compte) sont publiés tout de suite ; le gérant supprime ceux qui posent problème. Un fichier par avis dans Vercel Blob (`reviews/`). Les liens sont refusés et un champ piège bloque les robots.
 
 Les photos sont réduites dans le navigateur avant l'envoi : une photo prise au téléphone passe sans problème.
 
