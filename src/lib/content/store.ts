@@ -1,11 +1,30 @@
 import "server-only";
-import { get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import { isBlobUrl } from "@/lib/admin/blob-url";
 import { defaultContent } from "./defaults";
 import { siteContentSchema, type SiteContent } from "./schema";
 
-/** Fichier de contenu dans le store Vercel Blob. */
-const CONTENT_PATH = "content.json";
+/*
+ * Chaque enregistrement crée un nouveau fichier content/<horodatage>.json au lieu d'écraser
+ * le même : sur un store public, le CDN de Vercel Blob peut servir un fichier écrasé dans son
+ * ancienne version pendant ~60 s (et `useCache: false` n'agit que sur les stores privés).
+ * Une adresse neuve n'est jamais périmée. La version la plus récente est trouvée par `list`,
+ * qui interroge l'API (pas le CDN). Les dernières versions servent de sauvegardes.
+ */
+const VERSIONS_PREFIX = "content/";
+/** Ancien emplacement unique, lu tant qu'aucune version n'a été enregistrée. */
+const LEGACY_PATH = "content.json";
+/** Versions gardées (la plus récente + des sauvegardes). */
+export const KEPT_VERSIONS = 20;
+
+/** Nom triable dans l'ordre chronologique (horodatage sur 15 chiffres). */
+const versionPath = (now: number) => `${VERSIONS_PREFIX}${String(now).padStart(15, "0")}.json`;
+
+/** Versions enregistrées, de la plus récente à la plus ancienne. */
+async function listVersions() {
+  const { blobs } = await list({ prefix: VERSIONS_PREFIX, limit: 1000 });
+  return blobs.toSorted((a, b) => b.pathname.localeCompare(a.pathname));
+}
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
@@ -13,7 +32,7 @@ export class StorageNotConfiguredError extends Error {
   }
 }
 
-/** content.json illisible : on refuse de le modifier pour ne pas écraser le contenu. */
+/** Contenu enregistré illisible : on refuse de le modifier pour ne pas écraser le contenu. */
 export class ContentCorruptedError extends Error {
   constructor() {
     super("Le contenu enregistré est illisible ou invalide : modification annulée pour ne rien écraser. Contactez le développeur.");
@@ -31,13 +50,13 @@ export function parseContent(raw: unknown): SiteContent {
     try {
       data = JSON.parse(raw);
     } catch (error) {
-      console.error("[content] content.json illisible, contenu par défaut utilisé :", error);
+      console.error("[content] contenu enregistré illisible, contenu par défaut utilisé :", error);
       return defaultContent;
     }
   }
   const result = siteContentSchema.safeParse(data);
   if (!result.success) {
-    console.error("[content] content.json invalide, contenu par défaut utilisé :", result.error.issues);
+    console.error("[content] contenu enregistré invalide, contenu par défaut utilisé :", result.error.issues);
     return defaultContent;
   }
   return result.data;
@@ -85,7 +104,8 @@ export function repoImageKey(src: string): string {
  */
 export async function readStoredContent({ strict = false } = {}): Promise<SiteContent> {
   if (!isStorageConfigured()) return defaultContent;
-  const file = await get(CONTENT_PATH, { access: "public", useCache: false });
+  const [latest] = await listVersions();
+  const file = await get(latest?.url ?? LEGACY_PATH, { access: "public" });
   if (!file || file.statusCode !== 200) return defaultContent;
   const text = await new Response(file.stream).text();
 
@@ -106,11 +126,18 @@ export async function readStoredContent({ strict = false } = {}): Promise<SiteCo
 export async function writeStoredContent(content: SiteContent): Promise<void> {
   if (!isStorageConfigured()) throw new StorageNotConfiguredError();
   const valid = siteContentSchema.parse(content);
-  await put(CONTENT_PATH, JSON.stringify(valid), {
+  await put(versionPath(Date.now()), JSON.stringify(valid), {
     access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: true,
+    // Suffixe aléatoire : adresse impossible à deviner, et deux écritures ne se marchent jamais dessus
+    addRandomSuffix: true,
     contentType: "application/json",
-    cacheControlMaxAge: 60,
   });
+
+  // Ménage : au-delà des sauvegardes gardées, les vieilles versions sont supprimées
+  try {
+    const old = (await listVersions()).slice(KEPT_VERSIONS);
+    if (old.length > 0) await del(old.map((blob) => blob.url));
+  } catch (error) {
+    console.error("[content] anciennes versions non supprimées :", error);
+  }
 }

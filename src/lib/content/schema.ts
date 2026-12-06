@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /*
  * Contenu modifiable depuis l'espace d'administration.
- * Stocké dans Vercel Blob (content.json) et validé à chaque lecture / écriture.
+ * Stocké dans Vercel Blob (content/<horodatage>.json, une version par enregistrement) et validé à chaque lecture / écriture.
  */
 
 /** Jours dans l'ordre de Date.getDay() : 0 = dimanche … 6 = samedi. */

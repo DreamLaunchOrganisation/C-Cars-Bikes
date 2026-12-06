@@ -69,7 +69,7 @@ Les photos sont réduites dans le navigateur avant l'envoi : une photo prise au 
 
 ## Espace d'administration — mise en place
 
-Le contenu modifiable (`content.json`) et les images envoyées sont stockés dans **Vercel Blob** (pas de base de données). Tant qu'aucune modification n'a été enregistrée, le site affiche le contenu par défaut (`src/lib/content/defaults.ts`).
+Le contenu modifiable et les images envoyées sont stockés dans **Vercel Blob** (pas de base de données). Chaque enregistrement crée une nouvelle version `content/<horodatage>.json` (les 20 dernières sont gardées comme sauvegardes : en cas de souci, supprimer la plus récente dans Vercel → Storage fait revenir à la précédente). Tant qu'aucune modification n'a été enregistrée, le site affiche le contenu par défaut (`src/lib/content/defaults.ts`).
 
 1. **Vercel → Storage → Create → Blob**, puis relier le store au projet : la variable `BLOB_READ_WRITE_TOKEN` est ajoutée automatiquement.
 2. **Settings → Environment Variables** : ajouter

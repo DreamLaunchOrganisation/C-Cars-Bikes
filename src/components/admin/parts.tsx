@@ -2,17 +2,46 @@
 
 /* eslint-disable @next/next/no-img-element -- vignettes d'admin : pas besoin de l'optimisation d'images */
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Img } from "@/lib/content/schema";
 import type { Status } from "./useAdminAction";
 import styles from "./admin.module.css";
 
+const TOAST_DURATION = 3500;
+
+/**
+ * Résultat d'une action : erreur dans le formulaire (à côté du problème),
+ * réussite dans un toast en bas de l'écran qui disparaît tout seul.
+ */
 export function StatusLine({ status }: { status: Status }) {
+  // Chaque action crée un nouvel objet Status : un nouveau succès relance le toast
+  const [dismissed, setDismissed] = useState<Status>(null);
+
+  useEffect(() => {
+    if (status?.kind !== "success") return;
+    const timer = setTimeout(() => setDismissed(status), TOAST_DURATION);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   if (!status) return null;
+  if (status.kind === "error") {
+    return (
+      <p role="alert" className={styles.error}>
+        {status.text}
+      </p>
+    );
+  }
+  if (status === dismissed) return null;
   return (
-    <p role={status.kind === "error" ? "alert" : "status"} className={status.kind === "error" ? styles.error : styles.success}>
+    <div role="status" className={styles.toast}>
+      <span className={styles.toastIcon} aria-hidden="true">
+        ✓
+      </span>
       {status.text}
-    </p>
+      <button type="button" className={styles.toastClose} aria-label="Fermer" onClick={() => setDismissed(status)}>
+        ✕
+      </button>
+    </div>
   );
 }
 

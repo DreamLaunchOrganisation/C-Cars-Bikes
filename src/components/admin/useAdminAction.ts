@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { ActionResult } from "@/actions/admin";
+import { announceContentUpdate } from "@/lib/content/live-update";
 
 export type Status = { kind: "success" | "error"; text: string } | null;
 
@@ -23,6 +24,7 @@ export function useAdminAction() {
           if (result.ok) {
             setStatus({ kind: "success", text: successText });
             router.refresh();
+            announceContentUpdate();
           } else {
             setStatus({ kind: "error", text: result.error });
           }

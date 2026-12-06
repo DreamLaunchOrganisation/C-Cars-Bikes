@@ -1,12 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@vercel/blob", () => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock("@vercel/blob", () => ({ get: vi.fn(), put: vi.fn(), list: vi.fn(), del: vi.fn() }));
 
-import { get, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import { defaultContent } from "./defaults";
-import { parseContent, readStoredContent, repoImageKey, StorageNotConfiguredError, writeStoredContent } from "./store";
+import { KEPT_VERSIONS, parseContent, readStoredContent, repoImageKey, StorageNotConfiguredError, writeStoredContent } from "./store";
 
 const streamOf = (text: string) => new Response(text).body!;
+
+/** Versions enregistrées, telles que `list` les renvoie (ordre quelconque). */
+const versions = (...stamps: number[]) => ({
+  blobs: stamps.map((t) => {
+    const pathname = `content/${String(t).padStart(15, "0")}-x${t}.json`;
+    return { pathname, url: `https://abc.public.blob.vercel-storage.com/${pathname}` };
+  }),
+});
+
+// Par défaut : aucune version enregistrée
+beforeEach(() => vi.mocked(list).mockResolvedValue(versions() as never));
 
 describe("parseContent", () => {
   beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
@@ -38,18 +49,26 @@ describe("readStoredContent", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it("renvoie le contenu par défaut quand content.json n'existe pas encore", async () => {
+  it("renvoie le contenu par défaut quand rien n'a encore été enregistré", async () => {
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test");
     vi.mocked(get).mockResolvedValue(null);
     await expect(readStoredContent()).resolves.toEqual(defaultContent);
   });
 
-  it("lit content.json en contournant le cache du CDN", async () => {
+  it("lit la version la plus récente", async () => {
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test");
+    vi.mocked(list).mockResolvedValue(versions(1000, 3000, 2000) as never);
     const stored = { ...defaultContent, contact: { phoneDisplay: "0471 00 00 00", email: "a@b.be" } };
     vi.mocked(get).mockResolvedValue({ statusCode: 200, stream: streamOf(JSON.stringify(stored)) } as never);
     await expect(readStoredContent()).resolves.toEqual(stored);
-    expect(get).toHaveBeenCalledWith("content.json", expect.objectContaining({ access: "public", useCache: false }));
+    expect(get).toHaveBeenCalledWith(versions(3000).blobs[0].url, expect.objectContaining({ access: "public" }));
+  });
+
+  it("lit l'ancien content.json tant qu'aucune version n'existe", async () => {
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test");
+    vi.mocked(get).mockResolvedValue(null);
+    await readStoredContent();
+    expect(get).toHaveBeenCalledWith("content.json", expect.objectContaining({ access: "public" }));
   });
 });
 
@@ -107,6 +126,7 @@ describe("writeStoredContent", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.mocked(put).mockReset();
+    vi.mocked(del).mockReset();
   });
 
   it("refuse un contenu invalide sans écrire", async () => {
@@ -121,14 +141,23 @@ describe("writeStoredContent", () => {
     await expect(writeStoredContent(defaultContent)).rejects.toBeInstanceOf(StorageNotConfiguredError);
   });
 
-  it("écrase content.json sans suffixe aléatoire", async () => {
+  it("écrit une nouvelle version au lieu d'écraser (le CDN ne peut pas la servir périmée)", async () => {
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test");
     await writeStoredContent(defaultContent);
     expect(put).toHaveBeenCalledWith(
-      "content.json",
+      expect.stringMatching(/^content\/\d{15}\.json$/),
       expect.any(String),
-      expect.objectContaining({ access: "public", addRandomSuffix: false, allowOverwrite: true }),
+      expect.objectContaining({ access: "public", addRandomSuffix: true }),
     );
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it(`ne garde que les ${KEPT_VERSIONS} versions les plus récentes`, async () => {
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test");
+    const stamps = Array.from({ length: KEPT_VERSIONS + 2 }, (_, i) => (i + 1) * 1000);
+    vi.mocked(list).mockResolvedValue(versions(...stamps) as never);
+    await writeStoredContent(defaultContent);
+    expect(del).toHaveBeenCalledWith(versions(2000, 1000).blobs.map((b) => b.url));
   });
 });
 

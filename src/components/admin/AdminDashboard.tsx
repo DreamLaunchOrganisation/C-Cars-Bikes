@@ -65,7 +65,14 @@ export function AdminDashboard({ content, storageReady }: { content: SiteContent
         {tab === "partners" && <PartnersEditor partners={content.partners} />}
         {tab === "clients" && <ClientsEditor photos={content.clients} />}
         {tab === "sales" && <SalesEditor items={content.sales} />}
-        {tab === "contact" && <ContactEditor contact={content.contact} hours={content.openingHours} />}
+        {tab === "contact" && (
+          // Clé = valeurs enregistrées : après un enregistrement, le formulaire reprend celles du serveur
+          <ContactEditor
+            key={JSON.stringify([content.contact, content.openingHours])}
+            contact={content.contact}
+            hours={content.openingHours}
+          />
+        )}
       </div>
     </div>
   );

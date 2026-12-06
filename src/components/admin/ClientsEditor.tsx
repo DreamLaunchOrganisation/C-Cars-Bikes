@@ -96,7 +96,13 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
                       confirm(`Supprimer la photo « ${photo.title} » ?`) && run(() => removeClientPhoto(photo.id), "Photo supprimée.")
                     }
                   >
-                    <ClientFields photo={photo} disabled={busy} onSave={(patch) => run(() => updateClientPhoto(photo.id, patch))} />
+                    <ClientFields
+                      // Clé = valeurs enregistrées : après un enregistrement, les champs reprennent celles du serveur
+                      key={JSON.stringify([photo.title, photo.category, photo.description])}
+                      photo={photo}
+                      disabled={busy}
+                      onSave={(patch) => run(() => updateClientPhoto(photo.id, patch))}
+                    />
                     <ClientExtras photo={photo} disabled={busy} setUploading={setUploading} setStatus={setStatus} run={run} />
                   </ItemRow>
                 ))}

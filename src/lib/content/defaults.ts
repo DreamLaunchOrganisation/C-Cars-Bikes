@@ -10,7 +10,7 @@ function toImg(image: StaticImageData): Img {
 
 /**
  * Contenu de départ : celui du site avant la mise en place de l'admin.
- * Utilisé tant qu'aucun content.json n'a été enregistré (ou si le stockage est absent).
+ * Utilisé tant que rien n'a été enregistré (ou si le stockage est absent).
  * Les identifiants sont stables pour que l'admin puisse les cibler avant la première écriture.
  */
 export const defaultContent: SiteContent = {

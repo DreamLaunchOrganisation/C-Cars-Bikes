@@ -84,7 +84,13 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
               onMove={(dir) => run(() => moveSaleItem(item.id, dir), "Ordre mis à jour.")}
               onDelete={() => confirm("Supprimer cette annonce ?") && run(() => removeSaleItem(item.id), "Annonce supprimée.")}
             >
-              <SaleFields item={item} disabled={busy} onSave={(patch) => run(() => updateSaleItem(item.id, patch))} />
+              <SaleFields
+                // Clé = valeurs enregistrées : après un enregistrement, les champs reprennent celles du serveur
+                key={JSON.stringify([item.category, item.description])}
+                item={item}
+                disabled={busy}
+                onSave={(patch) => run(() => updateSaleItem(item.id, patch))}
+              />
             </ItemRow>
           ))}
         </ul>
