@@ -54,16 +54,21 @@ type ItemRowProps = {
   disabled: boolean;
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
+  /** Élément masqué sur le site : vignette atténuée. */
+  dimmed?: boolean;
+  /** Boutons supplémentaires, avant les flèches. */
+  controls?: ReactNode;
   children?: ReactNode;
 };
 
 /** Une ligne de liste : vignette, champs éventuels, flèches de tri et suppression. */
-export function ItemRow({ image, alt, logo, canUp, canDown, disabled, onMove, onDelete, children }: ItemRowProps) {
+export function ItemRow({ image, alt, logo, canUp, canDown, disabled, onMove, onDelete, dimmed, controls, children }: ItemRowProps) {
   return (
-    <li className={styles.item}>
+    <li className={`${styles.item} ${dimmed ? styles.itemDimmed : ""}`}>
       <img src={image.src} alt={alt} className={logo ? styles.thumbLogo : styles.thumb} loading="lazy" />
       <div className={styles.itemBody}>{children}</div>
       <div className={styles.itemControls}>
+        {controls}
         <button type="button" className={styles.iconBtn} aria-label={`Monter : ${alt}`} disabled={disabled || !canUp} onClick={() => onMove(-1)}>
           ↑
         </button>

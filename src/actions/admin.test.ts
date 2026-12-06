@@ -32,6 +32,7 @@ import {
   removeClientExtra,
   removeClientPhoto,
   removePartner,
+  setPartnerHidden,
   saveContact,
   updateClientPhoto,
   updateSaleItem,
@@ -72,6 +73,19 @@ describe("actions admin", () => {
     expect(await removePartner(id)).toEqual({ ok: true });
     expect(state.content.partners).toHaveLength(36);
     expect(del).toHaveBeenCalledWith(blobImg.src);
+  });
+
+  it("masque puis réaffiche un logo sans le supprimer", async () => {
+    expect(await setPartnerHidden("partner-0", true)).toEqual({ ok: true });
+    expect(state.content.partners).toHaveLength(defaultContent.partners.length);
+    expect(state.content.partners[0]).toMatchObject({ id: "partner-0", hidden: true });
+    expect(await setPartnerHidden("partner-0", false)).toEqual({ ok: true });
+    expect(state.content.partners[0].hidden).toBe(false);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it("refuse de masquer un logo qui n'existe pas", async () => {
+    expect((await setPartnerHidden("inconnu", true)).ok).toBe(false);
   });
 
   it("ne supprime pas les images du dépôt", async () => {

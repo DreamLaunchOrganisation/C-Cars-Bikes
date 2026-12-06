@@ -6,6 +6,7 @@ import { saleCategories, saleCategoryTitle } from "@/data/sales";
 import type { SaleCategory, SaleItem } from "@/lib/content/schema";
 import { ItemRow, PhotoField, StatusLine } from "./parts";
 import { uploadImage } from "./uploadImage";
+import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
 import styles from "./admin.module.css";
 
@@ -13,6 +14,7 @@ const MAX_DESCRIPTION = 500;
 
 export function SalesEditor({ items }: { items: SaleItem[] }) {
   const { pending, status, setStatus, run } = useAdminAction();
+  const confirm = useConfirm();
   const [category, setCategory] = useState<SaleCategory>("autos");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -82,7 +84,13 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
               canDown={i < items.length - 1}
               disabled={busy}
               onMove={(dir) => run(() => moveSaleItem(item.id, dir), "Ordre mis à jour.")}
-              onDelete={() => confirm("Supprimer cette annonce ?") && run(() => removeSaleItem(item.id), "Annonce supprimée.")}
+              onDelete={async () => {
+                const ok = await confirm({
+                  title: "Supprimer cette annonce ?",
+                  message: "Elle sera retirée du site avec sa photo.",
+                });
+                if (ok) run(() => removeSaleItem(item.id), "Annonce supprimée.");
+              }}
             >
               <SaleFields
                 // Clé = valeurs enregistrées : après un enregistrement, les champs reprennent celles du serveur

@@ -12,11 +12,13 @@ import {
 import { CLIENT_CATEGORIES, MAX_CLIENT_DESCRIPTION, MAX_CLIENT_EXTRAS, type ClientCategory, type ClientPhoto, type Img } from "@/lib/content/schema";
 import { ItemRow, PhotoField, StatusLine } from "./parts";
 import { uploadImage } from "./uploadImage";
+import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
 import styles from "./admin.module.css";
 
 export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
   const { pending, status, setStatus, run } = useAdminAction();
+  const confirm = useConfirm();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ClientCategory>("Motos");
   const [description, setDescription] = useState("");
@@ -92,9 +94,13 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
                     canDown={i < group.length - 1}
                     disabled={busy}
                     onMove={(dir) => run(() => moveClientPhoto(photo.id, dir), "Ordre mis à jour.")}
-                    onDelete={() =>
-                      confirm(`Supprimer la photo « ${photo.title} » ?`) && run(() => removeClientPhoto(photo.id), "Photo supprimée.")
-                    }
+                    onDelete={async () => {
+                      const ok = await confirm({
+                        title: `Supprimer « ${photo.title} » ?`,
+                        message: "La photo principale et toutes les autres photos de ce véhicule seront supprimées du site.",
+                      });
+                      if (ok) run(() => removeClientPhoto(photo.id), "Photo supprimée.");
+                    }}
                   >
                     <ClientFields
                       // Clé = valeurs enregistrées : après un enregistrement, les champs reprennent celles du serveur
@@ -187,6 +193,7 @@ function ClientExtras({
   setStatus: AdminAction["setStatus"];
   run: AdminAction["run"];
 }) {
+  const confirm = useConfirm();
   const extras = photo.extras ?? [];
   const room = MAX_CLIENT_EXTRAS - extras.length;
 
@@ -223,9 +230,14 @@ function ClientExtras({
               className={styles.extraRemove}
               aria-label={`Retirer la photo ${i + 2} de ${photo.title}`}
               disabled={disabled}
-              onClick={() =>
-                confirm("Retirer cette photo ?") && run(() => removeClientExtra(photo.id, img.src), "Photo retirée.")
-              }
+              onClick={async () => {
+                const ok = await confirm({
+                  title: "Retirer cette photo ?",
+                  message: `Elle ne sera plus visible dans les photos de « ${photo.title} ».`,
+                  confirmLabel: "Retirer",
+                });
+                if (ok) run(() => removeClientExtra(photo.id, img.src), "Photo retirée.");
+              }}
             >
               ✕
             </button>

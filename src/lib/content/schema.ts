@@ -19,6 +19,8 @@ export const partnerSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1, "Indiquez le nom de la marque.").max(60),
   logo: imgSchema,
+  /** Masqué : absent du bandeau sur le site, toujours listé dans l'admin. Absent = visible. */
+  hidden: z.boolean().optional(),
 });
 
 export const CLIENT_CATEGORIES = ["Motos", "Autos"] as const;

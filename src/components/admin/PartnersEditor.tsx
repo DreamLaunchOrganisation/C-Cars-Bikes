@@ -1,19 +1,22 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { addPartner, movePartner, removePartner } from "@/actions/admin";
+import { addPartner, movePartner, removePartner, setPartnerHidden } from "@/actions/admin";
 import type { Partner } from "@/lib/content/schema";
 import { ItemRow, PhotoField, StatusLine } from "./parts";
 import { uploadImage } from "./uploadImage";
+import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
 import styles from "./admin.module.css";
 
 export function PartnersEditor({ partners }: { partners: Partner[] }) {
   const { pending, status, setStatus, run } = useAdminAction();
+  const confirm = useConfirm();
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const busy = pending || uploading;
+  const hiddenCount = partners.filter((p) => p.hidden).length;
 
   async function onAdd(e: FormEvent) {
     e.preventDefault();
@@ -36,7 +39,8 @@ export function PartnersEditor({ partners }: { partners: Partner[] }) {
   return (
     <section className={styles.panel} aria-labelledby="partners-title">
       <h2 id="partners-title" className={styles.panelTitle}>
-        Bandeau jaune ({partners.length} logos)
+        Bandeau jaune ({partners.length} logos
+        {hiddenCount > 0 ? `, dont ${hiddenCount} masqué${hiddenCount > 1 ? "s" : ""}` : ""})
       </h2>
 
       <form onSubmit={onAdd} className={styles.addForm}>
@@ -63,13 +67,62 @@ export function PartnersEditor({ partners }: { partners: Partner[] }) {
             canUp={i > 0}
             canDown={i < partners.length - 1}
             disabled={busy}
+            dimmed={p.hidden}
+            controls={
+              <button
+                type="button"
+                className={`${styles.iconBtn} ${p.hidden ? styles.iconBtnOff : ""}`}
+                aria-label={p.hidden ? `Afficher sur le site : ${p.name}` : `Masquer sur le site : ${p.name}`}
+                aria-pressed={!!p.hidden}
+                title={
+                  p.hidden ? "Masqué sur le site : cliquer pour l'afficher" : "Visible sur le site : cliquer pour le masquer"
+                }
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => setPartnerHidden(p.id, !p.hidden),
+                    p.hidden ? `« ${p.name} » est de nouveau visible sur le site.` : `« ${p.name} » est masqué sur le site.`,
+                  )
+                }
+              >
+                <EyeIcon off={!!p.hidden} />
+              </button>
+            }
             onMove={(dir) => run(() => movePartner(p.id, dir), "Ordre mis à jour.")}
-            onDelete={() => confirm(`Retirer « ${p.name} » du bandeau ?`) && run(() => removePartner(p.id), "Logo retiré.")}
+            onDelete={async () => {
+              const ok = await confirm({
+                title: `Supprimer « ${p.name} » ?`,
+                message: "Le logo sera supprimé définitivement. Pour le retirer du site sans le perdre, masquez-le plutôt.",
+              });
+              if (ok) run(() => removePartner(p.id), "Logo supprimé.");
+            }}
           >
             <strong>{p.name}</strong>
+            {p.hidden && <span className={styles.hiddenBadge}>Masqué sur le site</span>}
           </ItemRow>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Œil ouvert (visible) ou barré (masqué). */
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="M3 3l18 18" />}
+    </svg>
   );
 }

@@ -99,6 +99,17 @@ export async function removePartner(id: string): Promise<ActionResult> {
   });
 }
 
+/** Masque ou réaffiche un logo sur le site (il reste dans l'admin). */
+export async function setPartnerHidden(id: string, hidden: boolean): Promise<ActionResult> {
+  return run(async () => {
+    if (typeof hidden !== "boolean") throw new InvalidInputError("Valeur invalide.");
+    await mutateContent((c) => {
+      if (!c.partners.some((p) => p.id === id)) throw new InvalidInputError("Ce logo n'existe plus : rechargez la page.");
+      return { ...c, partners: updateItem(c.partners, id, { hidden }) };
+    });
+  });
+}
+
 export async function movePartner(id: string, direction: Direction): Promise<ActionResult> {
   return run(async () => {
     const dir = checkDirection(direction);
