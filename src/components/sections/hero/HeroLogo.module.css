@@ -1,5 +1,5 @@
 /*
- * Construction du logo (≈ 4,5 s), une seule fois, puis le logo reste et flotte.
+ * Construction du logo (≈ 4,5 s), rejouée toutes les 20 s après une déconstruction (voir LogoCycle).
  * Chaque animation part d'un état caché (`both`) : si les animations sont
  * désactivées (prefers-reduced-motion), le logo s'affiche directement fini.
  */
@@ -128,3 +128,84 @@
   }
 }
 
+/*
+ * Déconstruction (≈ 4 s, toutes les 20 s) : les pièces partent dans l'ordre
+ * inverse de la construction. Des animations « -out » distinctes (et non
+ * `reverse`) pour qu'elles démarrent vraiment au moment où la classe arrive.
+ * --out règle la vitesse (1 = rapide, 2 = deux fois plus lent) ;
+ * garder LEAVE_MS (LogoCycle.tsx) à ≈ 2 s × --out.
+ */
+
+.leaving {
+  --out: 2;
+}
+
+/* 6. « CARS & BIKES » : se vide puis s'efface */
+.leaving .word {
+  animation:
+    fill-out calc(0.3s * var(--out)) ease-in both,
+    undraw calc(0.6s * var(--out)) cubic-bezier(0.65, 0, 0.35, 1) calc(0.15s * var(--out)) both;
+}
+
+/* 5. « C/ » */
+.leaving .cSlash {
+  animation:
+    fill-out calc(0.3s * var(--out)) ease-in calc(0.25s * var(--out)) both,
+    undraw calc(0.65s * var(--out)) cubic-bezier(0.65, 0, 0.35, 1) calc(0.4s * var(--out)) both;
+}
+
+/* 4. Disque blanc */
+.leaving .disc {
+  animation: pop-out calc(0.4s * var(--out)) cubic-bezier(0.7, 0, 0.84, 0) calc(0.85s * var(--out)) both;
+}
+
+/* 3. Damier, de bas en haut */
+.leaving .checker {
+  animation: tile-out calc(0.25s * var(--out)) cubic-bezier(0.7, 0, 0.84, 0) calc((1.05s - var(--i) * 0.08s) * var(--out)) both;
+}
+
+/* 2. Zones de couleur : le masque se replie */
+.leaving .sweep {
+  animation: undraw calc(0.4s * var(--out)) cubic-bezier(0.65, 0, 0.35, 1) calc((1.2s + (3 - var(--i)) * 0.1s) * var(--out)) both;
+}
+
+/* 1. Socle et halo */
+.leaving .rim {
+  animation: pop-out calc(0.4s * var(--out)) cubic-bezier(0.7, 0, 0.84, 0) calc(1.55s * var(--out)) both;
+}
+
+.leaving .glow {
+  animation: fade-out calc(0.6s * var(--out)) ease-in calc(1.35s * var(--out)) both;
+}
+
+@keyframes undraw {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes fill-out {
+  to {
+    fill-opacity: 0;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes tile-out {
+  to {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

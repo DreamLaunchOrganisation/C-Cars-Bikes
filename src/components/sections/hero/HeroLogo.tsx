@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import { BASE, CHECKERS, DISC, SEGMENTS, VIEW } from "./logo-geometry";
 import { CARS_BIKES, C_SLASH } from "./logo-lettering";
+import { LogoCycle } from "./LogoCycle";
 import styles from "./HeroLogo.module.css";
 
 /*
  * Logo C/Cars & Bikes reconstruit à l'identique (géométrie mesurée sur le logo
- * d'origine, lettrage vectorisé), qui se construit pièce par pièce puis reste.
+ * d'origine, lettrage vectorisé), qui se construit pièce par pièce, puis se
+ * déconstruit et se reconstruit toutes les 20 s (LogoCycle).
  */
 
 type CSSVars = CSSProperties & Record<`--${string}`, string | number>;
@@ -28,7 +30,7 @@ const MASK_MARGIN = 6;
 
 export function HeroLogo() {
   return (
-    <div className={styles.wrap}>
+    <LogoCycle className={styles.wrap} leavingClassName={styles.leaving}>
       <div className={styles.glow} aria-hidden="true" />
       <svg
         className={styles.logo}
@@ -77,6 +79,6 @@ export function HeroLogo() {
         {/* 6. « CARS & BIKES » */}
         <path className={styles.word} d={CARS_BIKES} pathLength={1} fillRule="evenodd" />
       </svg>
-    </div>
+    </LogoCycle>
   );
 }
