@@ -7,7 +7,7 @@ import { z } from "zod";
 
 export const MAX_REVIEW_NAME = 60;
 export const MAX_REVIEW_COMMENT = 1000;
-export const MIN_REVIEW_COMMENT = 10;
+export const MIN_REVIEW_COMMENT = 2;
 
 /** Liens refusés : quasi toujours du spam. */
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|xyz|info|biz|top)\b)/i;

@@ -15,7 +15,7 @@ describe("reviewInputSchema", () => {
   });
 
   it("refuse un commentaire trop court", () => {
-    expect(reviewInputSchema.safeParse({ ...valid, comment: "Top" }).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ ...valid, comment: "A" }).success).toBe(false);
   });
 
   it("refuse les liens (spam)", () => {
