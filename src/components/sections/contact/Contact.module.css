@@ -41,7 +41,14 @@
   padding: 6px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
-  margin-bottom: 14px;
+  margin-bottom: 22px;
+}
+/* Titre « Horaires » au-dessus du badge : écart réduit, la liste garde l'espace du badge */
+.hoursTitle {
+  margin-bottom: 12px;
+}
+.badgePending {
+  visibility: hidden;
 }
 .openBadge i {
   width: 8px;

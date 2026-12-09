@@ -27,11 +27,15 @@ export function OpeningHours({ hours }: { hours: DayHours[] }) {
 
   return (
     <div className={styles.box}>
-      <p className={`${styles.openBadge} ${open ? styles.isOpen : ""}`}>
+      <h3 className={`${styles.boxTitle} ${styles.hoursTitle}`}>Horaires</h3>
+      {/* Avant le chargement, le badge garde sa place (invisible) pour que la liste ne saute pas */}
+      <p
+        className={`${styles.openBadge} ${open ? styles.isOpen : ""} ${open === null ? styles.badgePending : ""}`}
+        aria-hidden={open === null || undefined}
+      >
         <i aria-hidden="true" />
-        <span>{open === null ? "Horaires" : open ? "Ouvert maintenant" : "Fermé actuellement"}</span>
+        <span>{open ? "Ouvert maintenant" : "Fermé actuellement"}</span>
       </p>
-      <h3 className={styles.boxTitle}>Horaires</h3>
       <ul className={styles.hours}>
         {days.map((d) => (
           <li key={d.day} className={d.day === today ? styles.today : ""} aria-current={d.day === today ? "date" : undefined}>

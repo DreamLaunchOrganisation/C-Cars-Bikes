@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { addPartner, movePartner, removePartner, setPartnerHidden } from "@/actions/admin";
+import { addPartner, movePartner, removePartner, renamePartner, setPartnerHidden } from "@/actions/admin";
 import type { Partner } from "@/lib/content/schema";
 import { ItemRow, PhotoField, StatusLine } from "./parts";
 import { uploadImage } from "./uploadImage";
@@ -97,12 +97,40 @@ export function PartnersEditor({ partners }: { partners: Partner[] }) {
               if (ok) run(() => removePartner(p.id), "Logo supprimé.");
             }}
           >
-            <strong>{p.name}</strong>
+            <PartnerName
+              // Clé = nom enregistré : après un enregistrement, le champ reprend la valeur du serveur
+              key={p.name}
+              name={p.name}
+              disabled={busy}
+              onSave={(newName) => run(() => renamePartner(p.id, newName), `Logo renommé en « ${newName.trim()} ».`)}
+            />
             {p.hidden && <span className={styles.hiddenBadge}>Masqué sur le site</span>}
           </ItemRow>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Nom du logo modifiable : « Enregistrer » apparaît dès qu'il change (Entrée valide aussi). */
+function PartnerName({ name, disabled, onSave }: { name: string; disabled: boolean; onSave: (name: string) => void }) {
+  const [value, setValue] = useState(name);
+  const changed = value.trim() !== name && value.trim() !== "";
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (changed) onSave(value);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className={styles.inlineFields}>
+      <input aria-label="Nom de la marque" value={value} onChange={(e) => setValue(e.target.value)} required maxLength={60} />
+      {changed && (
+        <button type="submit" className="btn btn-primary" disabled={disabled}>
+          Enregistrer
+        </button>
+      )}
+    </form>
   );
 }
 

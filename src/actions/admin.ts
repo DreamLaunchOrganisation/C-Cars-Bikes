@@ -101,6 +101,17 @@ export async function removePartner(id: string): Promise<ActionResult> {
   });
 }
 
+/** Renomme un logo (sur le site, le nom n'est lu que par les lecteurs d'écran). */
+export async function renamePartner(id: string, name: string): Promise<ActionResult> {
+  return run(async () => {
+    const valid = partnerSchema.pick({ name: true }).parse({ name });
+    await mutateContent((c) => {
+      if (!c.partners.some((p) => p.id === id)) throw new InvalidInputError("Ce logo n'existe plus : rechargez la page.");
+      return { ...c, partners: updateItem(c.partners, id, valid) };
+    });
+  });
+}
+
 /** Masque ou réaffiche un logo sur le site (il reste dans l'admin). */
 export async function setPartnerHidden(id: string, hidden: boolean): Promise<ActionResult> {
   return run(async () => {

@@ -6,3 +6,21 @@
 .footer small {
   color: var(--muted);
 }
+
+.credit {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+}
+
+.credit a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+
+.credit a:hover,
+.credit a:focus-visible {
+  color: var(--yellow);
+}

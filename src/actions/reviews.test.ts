@@ -37,7 +37,7 @@ describe("submitReview", () => {
   });
 
   it("renvoie les erreurs par champ et les valeurs saisies", async () => {
-    const state = await submitReview(initialReviewState, form({ ...valid, rating: "", comment: "Bof" }));
+    const state = await submitReview(initialReviewState, form({ ...valid, rating: "", comment: "A" }));
     expect(state.status).toBe("error");
     expect(Object.keys(state.errors ?? {}).sort()).toEqual(["comment", "rating"]);
     expect(state.values?.name).toBe("Julien D.");

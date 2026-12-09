@@ -12,6 +12,12 @@ export async function Footer() {
           © <CurrentYear /> {site.name} · {site.address.street}, {site.address.postalCode} {site.address.city} ·{" "}
           {contact.phoneDisplay}
         </small>
+        <small className={styles.credit}>
+          Site réalisé par{" "}
+          <a href="https://www.dreamlaunch.be" target="_blank" rel="noopener">
+            Dream&amp;Launch
+          </a>
+        </small>
       </div>
     </footer>
   );
