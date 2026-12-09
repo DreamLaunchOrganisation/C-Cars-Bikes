@@ -2,7 +2,7 @@ import "server-only";
 import { del, get, list, put } from "@vercel/blob";
 import { isBlobUrl } from "@/lib/admin/blob-url";
 import { defaultContent } from "./defaults";
-import { siteContentSchema, type SiteContent } from "./schema";
+import { siteContentSchema, type Img, type SiteContent } from "./schema";
 
 /*
  * Chaque enregistrement crée un nouveau fichier content/<horodatage>.json au lieu d'écraser
@@ -79,12 +79,14 @@ function withCurrentRepoImages(content: SiteContent): SiteContent {
       if (!repo) return stored;
       // Description jamais enregistrée (contenu antérieur) : celle du dépôt. Effacée par l'admin : "" est conservé.
       const c = { ...stored, description: stored.description ?? repo.description };
-      const image = isBlobUrl(c.image.src) ? c.image : repo.image;
+      // Toutes les photos du dépôt de ce véhicule, par nom : la principale peut avoir été échangée
+      // avec une autre depuis l'admin (★), chacune est donc rattachée par son nom, pas par sa place
+      const repoImages = new Map([repo.image, ...(repo.extras ?? [])].map((img) => [repoImageKey(img.src), img]));
+      const current = (img: Img) => (isBlobUrl(img.src) ? img : (repoImages.get(repoImageKey(img.src)) ?? img));
+      const image = current(c.image);
       // Pas encore de photos supplémentaires enregistrées : on reprend celles du dépôt
       if (c.extras === undefined) return { ...c, image, extras: repo.extras };
-      const repoExtras = new Map((repo.extras ?? []).map((img) => [repoImageKey(img.src), img]));
-      const extras = c.extras.map((img) => (isBlobUrl(img.src) ? img : (repoExtras.get(repoImageKey(img.src)) ?? img)));
-      return { ...c, image, extras };
+      return { ...c, image, extras: c.extras.map(current) };
     }),
   };
 }

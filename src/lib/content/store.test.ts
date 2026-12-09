@@ -105,6 +105,21 @@ describe("photos supplémentaires des véhicules", () => {
     expect((await readWith(clients)).extras).toEqual([first]);
   });
 
+  it("garde la photo du dépôt mise au premier plan depuis l'admin (★)", async () => {
+    const [first, ...rest] = withExtras.extras!;
+    const swapped = { ...withExtras, image: first, extras: [withExtras.image, ...rest] };
+    const clients = defaultContent.clients.map((c) => (c.id === withExtras.id ? swapped : c));
+    const read = await readWith(clients);
+    expect(read.image).toEqual(first);
+    expect(read.extras).toEqual([withExtras.image, ...rest]);
+  });
+
+  it("rattache la photo principale du dépôt à son URL du build actuel", async () => {
+    const old = { ...withExtras.image, src: withExtras.image.src.replace(/\.[^./]+(\.\w+)$/, ".ancienbuild$1") };
+    const clients = defaultContent.clients.map((c) => (c.id === withExtras.id ? { ...c, image: old } : c));
+    expect((await readWith(clients)).image).toEqual(withExtras.image);
+  });
+
   it("reprend la description du dépôt si elle n'a jamais été enregistrée, garde celle effacée", async () => {
     const described = defaultContent.clients.find((c) => c.description)!;
     vi.stubEnv("BLOB_READ_WRITE_TOKEN", "test");
