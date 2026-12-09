@@ -59,7 +59,6 @@
 .comment {
   height: calc(1.55em * 8);
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding-right: 8px;
   color: var(--text);
   font-size: 0.95rem;
@@ -85,8 +84,20 @@
   color: var(--muted);
 }
 
-.more {
+.moreButtons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 28px;
+}
+
+/* Smartphone : 3 avis seulement tant que la liste est repliée. Le JS en fait autant,
+   ce CSS évite d'afficher 6 avis le temps que la page se charge. */
+@media (max-width: 720px) {
+  .collapsed > li:nth-child(n + 4) {
+    display: none;
+  }
 }
 
 /* ---------- Boutons et formulaire ---------- */
