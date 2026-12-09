@@ -1,16 +1,16 @@
 import "server-only";
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 /**
- * Envoi d'e-mails via le SMTP de la boîte mail de l'atelier (One.com).
+ * Envoi d'e-mails via Resend (https://resend.com).
  * Variables d'environnement : voir .env.example.
  *
- * En développement, si SMTP_HOST n'est pas défini, le mail n'est pas envoyé :
+ * En développement, si RESEND_API_KEY n'est pas défini, le mail n'est pas envoyé :
  * il est affiché dans le terminal (pratique pour tester le formulaire).
  */
 
 type Mail = {
-  /** Destinataire ; à défaut CONTACT_TO, puis la boîte d'envoi. */
+  /** Destinataire ; CONTACT_TO passe avant s'il est défini. */
   to?: string;
   subject: string;
   text: string;
@@ -18,47 +18,54 @@ type Mail = {
   attachments?: { filename: string; content: Buffer; contentType: string }[];
 };
 
-function getTransport() {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
-
-  if (!SMTP_HOST) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("SMTP non configuré : renseignez SMTP_HOST, SMTP_USER et SMTP_PASS.");
-    }
-    return nodemailer.createTransport({ jsonTransport: true });
-  }
-
-  const port = Number(SMTP_PORT ?? 587);
-  return nodemailer.createTransport({
-    host: SMTP_HOST,
-    port,
-    secure: port === 465, // 465 = SSL direct, 587 = STARTTLS
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-  });
-}
+/** Expéditeur par défaut : adresse de test Resend, utilisable sans domaine vérifié. */
+const DEFAULT_FROM = "Site C/Cars & Bikes <onboarding@resend.dev>";
 
 export async function sendMail({ to: recipient, subject, text, replyTo, attachments }: Mail) {
-  const from = process.env.SMTP_USER ?? "info@carbike.be";
-  const to = process.env.CONTACT_TO || recipient || from;
+  const apiKey = process.env.RESEND_API_KEY;
+  // L'expéditeur doit appartenir à un domaine vérifié dans Resend (ex. "Site C/Cars & Bikes <site@carbike.be>")
+  const from = process.env.CONTACT_FROM || DEFAULT_FROM;
+  const to = process.env.CONTACT_TO || recipient;
 
-  const info = await getTransport().sendMail({
-    // L'expéditeur doit être la boîte authentifiée (exigence One.com)
-    from: { name: "Site C/Cars & Bikes", address: from },
-    to,
-    replyTo,
-    subject,
-    text,
-    attachments,
-  });
+  if (!to) throw new Error("Aucun destinataire : renseignez l'e-mail dans l'admin ou CONTACT_TO.");
 
-  if (!process.env.SMTP_HOST) {
+  if (!apiKey) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Resend non configuré : renseignez RESEND_API_KEY.");
+    }
     console.info("[mailer] Mode développement — e-mail non envoyé :\n", {
+      from,
       to,
       subject,
       replyTo,
       text,
       attachments: attachments?.map((a) => `${a.filename} (${a.content.length} o)`),
     });
+    return;
   }
-  return info;
+
+  const { data, error } = await new Resend(apiKey).emails.send({
+    from,
+    to: [to],
+    // L'adresse du visiteur en Reply-To : répondre au mail lui écrit directement
+    replyTo: `${replyTo.name.replace(/[<>"]/g, "")} <${replyTo.address}>`,
+    subject,
+    text,
+    attachments: attachments?.map((a) => ({
+      filename: a.filename,
+      content: a.content,
+      contentType: a.contentType,
+    })),
+  });
+
+  if (error) {
+    if (from.includes("@resend.dev")) {
+      console.error(
+        "[mailer] Expéditeur de test resend.dev : il n'écrit qu'à l'adresse du compte Resend. " +
+          "Vérifiez un domaine et définissez CONTACT_FROM pour écrire ailleurs.",
+      );
+    }
+    throw new Error(`Resend a refusé l'envoi : ${error.message}`);
+  }
+  return data;
 }

@@ -10,7 +10,7 @@ cp .env.example .env.local   # puis compléter (voir plus bas)
 npm run dev                  # http://localhost:3000
 ```
 
-En local, si `SMTP_HOST` est vide dans `.env.local`, le formulaire de contact n'envoie rien : le message s'affiche dans le terminal.
+En local, si `RESEND_API_KEY` est vide dans `.env.local`, le formulaire de contact n'envoie rien : le message s'affiche dans le terminal.
 
 | Commande                          | Rôle                                                  |
 | --------------------------------- | ----------------------------------------------------- |
@@ -86,20 +86,20 @@ Changer le mot de passe = remplacer `ADMIN_PASSWORD_HASH` puis redéployer. Chan
 
 ## Formulaire de contact
 
-Le formulaire envoie un e-mail à l'atelier via le **SMTP de la boîte One.com** — pas besoin d'un service payant en plus. Validation côté serveur (Zod), champ piège anti-robots, pièce jointe facultative (photo ou PDF, **4 Mo max** : Vercel refuse les requêtes de plus de 4,5 Mo).
+Le formulaire envoie un e-mail à l'atelier via **[Resend](https://resend.com)** (Server Action `src/actions/contact.ts` → `src/lib/mailer.ts`). Validation côté serveur (Zod), champ piège anti-robots, pièce jointe facultative (photo ou PDF, **4 Mo max** : Vercel refuse les requêtes de plus de 4,5 Mo). L'adresse du visiteur est placée en Reply-To : répondre au mail lui écrit directement.
 
-| Variable     | Valeur                                                                      |
-| ------------ | --------------------------------------------------------------------------- |
-| `SMTP_HOST`  | `send.one.com`                                                              |
-| `SMTP_PORT`  | `587`                                                                       |
-| `SMTP_USER`  | `info@carbike.be` (boîte qui envoie)                                        |
-| `SMTP_PASS`  | mot de passe de la boîte mail                                               |
-| `CONTACT_TO` | facultatif : force le destinataire (sinon, l'e-mail saisi dans l'admin)     |
+| Variable         | Valeur                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `RESEND_API_KEY` | clé d'API Resend (`re_…`)                                                                   |
+| `CONTACT_FROM`   | expéditeur sur un domaine vérifié dans Resend, ex. `Site C/Cars & Bikes <site@carbike.be>`. Vide : `onboarding@resend.dev`, qui n'écrit qu'à l'adresse du compte Resend |
+| `CONTACT_TO`     | facultatif : force le destinataire (sinon, l'e-mail saisi dans l'admin)                     |
+
+Pour vérifier `carbike.be` : **Resend → Domains → Add domain**, puis ajouter les enregistrements DNS affichés dans **One.com → DNS**.
 
 ## Déploiement sur Vercel
 
 1. Pousser le projet sur GitHub, puis **Add New → Project** sur Vercel et importer le dépôt (Next.js est détecté automatiquement).
-2. **Settings → Environment Variables** : ajouter les variables SMTP et celles de l'admin (voir ci-dessus), et relier le store Blob.
+2. **Settings → Environment Variables** : ajouter les variables Resend et celles de l'admin (voir ci-dessus), et relier le store Blob.
 3. **Settings → Domains** : ajouter `carbike.be` et `www.carbike.be`.
 4. Dans l'espace **One.com → DNS** : créer/modifier l'enregistrement **A** de `carbike.be` et le **CNAME** `www` avec les valeurs affichées par Vercel.
    ⚠️ Ne pas toucher aux enregistrements **MX / SPF / DKIM** : ce sont eux qui font fonctionner les e-mails.
