@@ -22,6 +22,17 @@ function CategoryDrawing({ category }: { category: SaleCategory }) {
   return <Icon name={icon} strokeWidth={2} aria-hidden="true" />;
 }
 
+/** Pictogramme « photo » (cadre, soleil, montagnes), dans le même trait que les dessins. */
+function PhotoGlyph() {
+  return (
+    <svg viewBox="0 0 48 36" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="42" height="30" rx="4" />
+      <circle cx="15" cy="13" r="4" />
+      <path d="M3 28l12-10 9 8 7-6 14 11" />
+    </svg>
+  );
+}
+
 export function SalesEditor({ items }: { items: SaleItem[] }) {
   const action = useAdminAction();
   const { pending, status, setStatus, run } = action;
@@ -80,19 +91,41 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={MAX_DESCRIPTION} />
         </label>
 
-        <fieldset className={styles.field}>
+        {/* Deux cartes à choisir ; les boutons radio restent dans la page (clavier, lecteurs d'écran) mais invisibles */}
+        <fieldset className={styles.imageChoiceGroup}>
           <legend>Image de l&apos;annonce</legend>
           <div className={styles.imageChoices}>
             <label className={`${styles.imageChoice} ${choice === "photo" ? styles.imageChoiceOn : ""}`}>
-              <input type="radio" name="sale-image" checked={choice === "photo"} onChange={() => setChoice("photo")} />
-              <span>Ma photo</span>
+              <input
+                type="radio"
+                name="sale-image"
+                className="sr-only"
+                checked={choice === "photo"}
+                onChange={() => setChoice("photo")}
+              />
+              <span className={styles.choiceVisual}>
+                <PhotoGlyph />
+              </span>
+              <span className={styles.choiceText}>
+                <strong>Ma photo</strong>
+                <small>Une photo de l&apos;article</small>
+              </span>
             </label>
             <label className={`${styles.imageChoice} ${choice === "default" ? styles.imageChoiceOn : ""}`}>
-              <input type="radio" name="sale-image" checked={choice === "default"} onChange={() => setChoice("default")} />
-              <span className={styles.choiceDrawing}>
+              <input
+                type="radio"
+                name="sale-image"
+                className="sr-only"
+                checked={choice === "default"}
+                onChange={() => setChoice("default")}
+              />
+              <span className={styles.choiceVisual}>
                 <CategoryDrawing category={category} />
               </span>
-              <span>Image par défaut ({saleCategoryTitle(category)})</span>
+              <span className={styles.choiceText}>
+                <strong>Image par défaut</strong>
+                <small>Dessin « {saleCategoryTitle(category)} »</small>
+              </span>
             </label>
           </div>
         </fieldset>
