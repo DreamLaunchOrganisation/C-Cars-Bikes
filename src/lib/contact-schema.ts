@@ -30,7 +30,8 @@ export const contactSchema = z.object({
   numero: line(20),
   cp: line(10),
   localite: line(),
-  tel: line(30).pipe(z.string().min(6, "Merci d'indiquer un numéro de téléphone valide.")),
+  // Facultatif, mais s'il est rempli il doit ressembler à un numéro
+  tel: line(30).pipe(z.union([z.literal(""), z.string().min(6, "Merci d'indiquer un numéro de téléphone valide.")])),
   email: z.string().trim().max(160).pipe(z.email("L'adresse e-mail n'est pas valide.")),
   question: z.string().trim().min(1, "Merci d'écrire votre question.").max(5000, "Message trop long."),
 });

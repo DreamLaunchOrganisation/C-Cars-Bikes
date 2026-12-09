@@ -10,7 +10,7 @@ import {
   updateClientPhoto,
 } from "@/actions/admin";
 import { CLIENT_CATEGORIES, MAX_CLIENT_DESCRIPTION, MAX_CLIENT_EXTRAS, type ClientCategory, type ClientPhoto, type Img } from "@/lib/content/schema";
-import { ItemRow, PhotoField, StatusLine } from "./parts";
+import { ItemRow, PhotoField, StatusLine, useDraft } from "./parts";
 import { uploadImage } from "./uploadImage";
 import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
@@ -18,7 +18,6 @@ import styles from "./admin.module.css";
 
 export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
   const { pending, status, setStatus, run } = useAdminAction();
-  const confirm = useConfirm();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ClientCategory>("Motos");
   const [description, setDescription] = useState("");
@@ -86,31 +85,15 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
             ) : (
               <ul className={styles.list}>
                 {group.map((photo, i) => (
-                  <ItemRow
+                  <ClientRow
                     key={photo.id}
-                    image={photo.image}
-                    alt={photo.title}
+                    photo={photo}
                     canUp={i > 0}
                     canDown={i < group.length - 1}
                     disabled={busy}
-                    onMove={(dir) => run(() => moveClientPhoto(photo.id, dir), "Ordre mis à jour.")}
-                    onDelete={async () => {
-                      const ok = await confirm({
-                        title: `Supprimer « ${photo.title} » ?`,
-                        message: "La photo principale et toutes les autres photos de ce véhicule seront supprimées du site.",
-                      });
-                      if (ok) run(() => removeClientPhoto(photo.id), "Photo supprimée.");
-                    }}
-                  >
-                    <ClientFields
-                      // Clé = valeurs enregistrées : après un enregistrement, les champs reprennent celles du serveur
-                      key={JSON.stringify([photo.title, photo.category, photo.description])}
-                      photo={photo}
-                      disabled={busy}
-                      onSave={(patch) => run(() => updateClientPhoto(photo.id, patch))}
-                    />
-                    <ClientExtras photo={photo} disabled={busy} setUploading={setUploading} setStatus={setStatus} run={run} />
-                  </ItemRow>
+                    setUploading={setUploading}
+                    action={{ pending, status, setStatus, run }}
+                  />
                 ))}
               </ul>
             )}
@@ -121,42 +104,76 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
   );
 }
 
-function ClientFields({
+/** Un véhicule : champs modifiables, autres photos, et « Enregistrer » en bas à droite de la cellule. */
+function ClientRow({
   photo,
+  canUp,
+  canDown,
   disabled,
-  onSave,
+  setUploading,
+  action,
 }: {
   photo: ClientPhoto;
+  canUp: boolean;
+  canDown: boolean;
   disabled: boolean;
-  onSave: (patch: { title: string; category: ClientCategory; description: string }) => void;
+  setUploading: (uploading: boolean) => void;
+  action: AdminAction;
 }) {
-  const [title, setTitle] = useState(photo.title);
-  const [category, setCategory] = useState(photo.category);
-  const [description, setDescription] = useState(photo.description ?? "");
-  const changed = title !== photo.title || category !== photo.category || description !== (photo.description ?? "");
+  const { run, setStatus } = action;
+  const confirm = useConfirm();
+  // Après l'enregistrement, run() rafraîchit la page : les champs reprennent alors les valeurs enregistrées
+  const { draft, update, changed } = useDraft({
+    title: photo.title,
+    category: photo.category,
+    description: photo.description ?? "",
+  });
 
   return (
-    <div className={styles.stackFields}>
-      <div className={styles.inlineFields}>
-        <input aria-label="Titre" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
-        <select aria-label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value as ClientCategory)}>
-          {CLIENT_CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+    <ItemRow
+      image={photo.image}
+      alt={photo.title}
+      canUp={canUp}
+      canDown={canDown}
+      disabled={disabled}
+      onMove={(dir) => run(() => moveClientPhoto(photo.id, dir), "Ordre mis à jour.")}
+      onDelete={async () => {
+        const ok = await confirm({
+          title: `Supprimer « ${photo.title} » ?`,
+          message: "La photo principale et toutes les autres photos de ce véhicule seront supprimées du site.",
+        });
+        if (ok) run(() => removeClientPhoto(photo.id), "Photo supprimée.");
+      }}
+      footer={
+        changed && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={disabled}
+            onClick={() => run(() => updateClientPhoto(photo.id, draft), "Modifications enregistrées.")}
+          >
+            Enregistrer
+          </button>
+        )
+      }
+    >
+      <div className={styles.stackFields}>
+        <div className={styles.inlineFields}>
+          <input aria-label="Titre" value={draft.title} onChange={(e) => update({ title: e.target.value })} maxLength={80} />
+          <select
+            aria-label="Catégorie"
+            value={draft.category}
+            onChange={(e) => update({ category: e.target.value as ClientCategory })}
+          >
+            {CLIENT_CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+        <DescriptionField value={draft.description} onChange={(description) => update({ description })} />
       </div>
-      <DescriptionField value={description} onChange={setDescription} />
-      {changed && (
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={disabled}
-          onClick={() => onSave({ title, category, description })}
-        >
-          Enregistrer
-        </button>
-      )}
-    </div>
+      <ClientExtras photo={photo} disabled={disabled} setUploading={setUploading} setStatus={setStatus} run={run} />
+    </ItemRow>
   );
 }
 

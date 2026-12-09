@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { addSaleItem, moveSaleItem, removeSaleItem, updateSaleItem } from "@/actions/admin";
 import { saleCategories, saleCategoryTitle } from "@/data/sales";
 import type { SaleCategory, SaleItem } from "@/lib/content/schema";
-import { ItemRow, PhotoField, StatusLine } from "./parts";
+import { ItemRow, PhotoField, StatusLine, useDraft } from "./parts";
 import { uploadImage } from "./uploadImage";
 import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
@@ -76,30 +76,15 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
       ) : (
         <ul className={styles.list}>
           {items.map((item, i) => (
-            <ItemRow
+            <SaleRow
               key={item.id}
-              image={item.image}
-              alt={`${saleCategoryTitle(item.category)} : ${item.description.slice(0, 40)}`}
+              item={item}
               canUp={i > 0}
               canDown={i < items.length - 1}
               disabled={busy}
-              onMove={(dir) => run(() => moveSaleItem(item.id, dir), "Ordre mis à jour.")}
-              onDelete={async () => {
-                const ok = await confirm({
-                  title: "Supprimer cette annonce ?",
-                  message: "Elle sera retirée du site avec sa photo.",
-                });
-                if (ok) run(() => removeSaleItem(item.id), "Annonce supprimée.");
-              }}
-            >
-              <SaleFields
-                // Clé = valeurs enregistrées : après un enregistrement, les champs reprennent celles du serveur
-                key={JSON.stringify([item.category, item.description])}
-                item={item}
-                disabled={busy}
-                onSave={(patch) => run(() => updateSaleItem(item.id, patch))}
-              />
-            </ItemRow>
+              run={run}
+              confirm={confirm}
+            />
           ))}
         </ul>
       )}
@@ -107,34 +92,68 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
   );
 }
 
-function SaleFields({
+/** Une annonce : champs modifiables et « Enregistrer » en bas à droite de la cellule. */
+function SaleRow({
   item,
+  canUp,
+  canDown,
   disabled,
-  onSave,
+  run,
+  confirm,
 }: {
   item: SaleItem;
+  canUp: boolean;
+  canDown: boolean;
   disabled: boolean;
-  onSave: (patch: { category: SaleCategory; description: string }) => void;
+  run: ReturnType<typeof useAdminAction>["run"];
+  confirm: ReturnType<typeof useConfirm>;
 }) {
-  const [category, setCategory] = useState(item.category);
-  const [description, setDescription] = useState(item.description);
-  const changed = category !== item.category || description !== item.description;
+  // Après l'enregistrement, run() rafraîchit la page : les champs reprennent alors les valeurs enregistrées
+  const { draft, update, changed } = useDraft({ category: item.category, description: item.description });
 
   return (
-    <div className={styles.stackFields}>
-      <select aria-label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value as SaleCategory)}>
-        {saleCategories.map((c) => (
-          <option key={c.slug} value={c.slug}>
-            {c.title}
-          </option>
-        ))}
-      </select>
-      <textarea aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX_DESCRIPTION} />
-      {changed && (
-        <button type="button" className="btn btn-primary" disabled={disabled} onClick={() => onSave({ category, description })}>
-          Enregistrer
-        </button>
-      )}
-    </div>
+    <ItemRow
+      image={item.image}
+      alt={`${saleCategoryTitle(item.category)} : ${item.description.slice(0, 40)}`}
+      canUp={canUp}
+      canDown={canDown}
+      disabled={disabled}
+      onMove={(dir) => run(() => moveSaleItem(item.id, dir), "Ordre mis à jour.")}
+      onDelete={async () => {
+        const ok = await confirm({
+          title: "Supprimer cette annonce ?",
+          message: "Elle sera retirée du site avec sa photo.",
+        });
+        if (ok) run(() => removeSaleItem(item.id), "Annonce supprimée.");
+      }}
+      footer={
+        changed && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={disabled}
+            onClick={() => run(() => updateSaleItem(item.id, draft), "Modifications enregistrées.")}
+          >
+            Enregistrer
+          </button>
+        )
+      }
+    >
+      <div className={styles.stackFields}>
+        <select aria-label="Catégorie" value={draft.category} onChange={(e) => update({ category: e.target.value as SaleCategory })}>
+          {saleCategories.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+        <textarea
+          aria-label="Description"
+          value={draft.description}
+          onChange={(e) => update({ description: e.target.value })}
+          maxLength={MAX_DESCRIPTION}
+        />
+      </div>
+    </ItemRow>
   );
 }

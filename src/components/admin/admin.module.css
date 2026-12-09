@@ -370,6 +370,13 @@
   gap: 6px;
 }
 
+/* Bas de la cellule, sur toute la largeur : bouton « Enregistrer » à droite */
+.itemFooter {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .iconBtn {
   width: 44px;
   height: 44px;

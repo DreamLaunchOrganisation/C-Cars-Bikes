@@ -98,7 +98,7 @@ export function ContactForm() {
       <Field name="numero" label="Numéro" span={2} half defaultValue={v.numero} />
       <Field name="cp" label="Code postal" span={2} half inputMode="numeric" autoComplete="postal-code" defaultValue={v.cp} />
       <Field name="localite" label="Localité" span={4} autoComplete="address-level2" defaultValue={v.localite} />
-      <Field name="tel" label="Téléphone ou GSM" required type="tel" autoComplete="tel" defaultValue={v.tel} error={err.tel} />
+      <Field name="tel" label="Téléphone ou GSM" type="tel" autoComplete="tel" defaultValue={v.tel} error={err.tel} />
       <Field name="email" label="E-mail" required type="email" autoComplete="email" defaultValue={v.email} error={err.email} />
 
       <div className={`${styles.field} ${styles.s6}`}>

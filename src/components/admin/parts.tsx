@@ -58,11 +58,13 @@ type ItemRowProps = {
   dimmed?: boolean;
   /** Boutons supplémentaires, avant les flèches. */
   controls?: ReactNode;
+  /** Bas de la cellule, aligné à droite (ex. « Enregistrer »). */
+  footer?: ReactNode;
   children?: ReactNode;
 };
 
 /** Une ligne de liste : vignette, champs éventuels, flèches de tri et suppression. */
-export function ItemRow({ image, alt, logo, canUp, canDown, disabled, onMove, onDelete, dimmed, controls, children }: ItemRowProps) {
+export function ItemRow({ image, alt, logo, canUp, canDown, disabled, onMove, onDelete, dimmed, controls, footer, children }: ItemRowProps) {
   return (
     <li className={`${styles.item} ${dimmed ? styles.itemDimmed : ""}`}>
       <img src={image.src} alt={alt} className={logo ? styles.thumbLogo : styles.thumb} loading="lazy" />
@@ -79,8 +81,28 @@ export function ItemRow({ image, alt, logo, canUp, canDown, disabled, onMove, on
           ✕
         </button>
       </div>
+      {footer && <div className={styles.itemFooter}>{footer}</div>}
     </li>
   );
+}
+
+/** Compare en ignorant les espaces au début et à la fin (le serveur les retire). */
+const normalized = (value: unknown) => JSON.stringify(value, (_key, v) => (typeof v === "string" ? v.trim() : v));
+
+/**
+ * Brouillon d'un élément modifiable. `changed` indique s'il diffère des valeurs enregistrées ;
+ * quand celles-ci changent (rafraîchissement après enregistrement), le brouillon les reprend.
+ */
+export function useDraft<T extends object>(saved: T) {
+  const savedKey = normalized(saved);
+  const [draft, setDraft] = useState(saved);
+  const [base, setBase] = useState(savedKey);
+  if (base !== savedKey) {
+    setBase(savedKey);
+    setDraft(saved);
+  }
+  const update = (patch: Partial<T>) => setDraft((d) => ({ ...d, ...patch }));
+  return { draft, update, changed: normalized(draft) !== savedKey };
 }
 
 /** Sélecteur de photo (ouvre l'appareil photo ou la galerie sur téléphone) avec aperçu. */
