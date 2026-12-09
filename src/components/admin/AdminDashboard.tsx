@@ -10,6 +10,7 @@ import { ContactEditor } from "./ContactEditor";
 import { PartnersEditor } from "./PartnersEditor";
 import { ReviewsEditor } from "./ReviewsEditor";
 import { SalesEditor } from "./SalesEditor";
+import { TextsEditor } from "./TextsEditor";
 import styles from "./admin.module.css";
 
 const TABS = [
@@ -18,6 +19,7 @@ const TABS = [
   { id: "sales", label: "Vente" },
   { id: "contact", label: "Coordonnées" },
   { id: "reviews", label: "Avis" },
+  { id: "texts", label: "Textes" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -87,6 +89,7 @@ export function AdminDashboard({
             />
           )}
           {tab === "reviews" && <ReviewsEditor reviews={reviews} />}
+          {tab === "texts" && <TextsEditor stored={content.texts} />}
         </div>
       </div>
     </ConfirmProvider>

@@ -6,9 +6,6 @@
 export const site = {
   name: "C/Cars & Bikes",
   url: "https://carbike.be",
-  description:
-    "C/Cars & Bikes, atelier auto et moto à Trazegnies : entretien, restauration, customisation, préparation, carburateurs Weber et Dell'Orto, cartographie et pneus.",
-  owner: "Salva",
   address: {
     street: "Rue André 23A",
     postalCode: "6183",

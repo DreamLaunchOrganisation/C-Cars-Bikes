@@ -44,6 +44,7 @@ import {
   setSaleImage,
   setPartnerHidden,
   saveContact,
+  saveTexts,
   updateClientPhoto,
   updateSaleItem,
 } from "./admin";
@@ -172,6 +173,34 @@ describe("actions admin", () => {
     const contact = { phoneDisplay: "0471 11 22 33", email: "atelier@carbike.be" };
     expect(await saveContact(contact, defaultContent.openingHours)).toEqual({ ok: true });
     expect(state.content.contact).toEqual(contact);
+  });
+
+  describe("textes du site", () => {
+    const heroValues = (overrides: Record<string, string> = {}) => ({
+      "hero.lead": "Atelier de passionnés.",
+      "hero.ctaPrimary": "Prendre rendez-vous →",
+      "hero.ctaSecondary": "Nos services",
+      ...overrides,
+    });
+
+    it("enregistre les textes modifiés d'une rubrique", async () => {
+      expect(await saveTexts("hero", heroValues())).toEqual({ ok: true });
+      expect(state.content.texts).toEqual({ "hero.lead": "Atelier de passionnés." });
+    });
+
+    it("refuse un texte vide avec le nom du champ, sans rien enregistrer", async () => {
+      expect(await saveTexts("hero", heroValues({ "hero.ctaSecondary": "  " }))).toEqual({
+        ok: false,
+        error: "« Bouton secondaire (vers les services) » ne peut pas être vide.",
+      });
+      expect(state.content.texts).toBeUndefined();
+    });
+
+    it("refuse sans session", async () => {
+      state.admin = false;
+      expect((await saveTexts("hero", heroValues())).ok).toBe(false);
+      expect(state.content.texts).toBeUndefined();
+    });
   });
 
   it("enregistre ou efface la description d'un véhicule", async () => {

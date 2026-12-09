@@ -1,6 +1,8 @@
 import { Checker } from "@/components/ui/Checker";
 import { Reveal } from "@/components/ui/Reveal";
 import { getReviews } from "@/lib/reviews";
+import { getTexts } from "@/lib/content";
+import { TextLines } from "@/components/ui/TextLines";
 import { averageRating } from "@/lib/reviews/schema";
 import { ReviewForm } from "./ReviewForm";
 import { ReviewList } from "./ReviewList";
@@ -12,7 +14,7 @@ const REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Cars+%26+Bi
 const formatScore = (n: number) => n.toLocaleString("fr-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export async function Reviews() {
-  const reviews = await getReviews();
+  const [reviews, t] = await Promise.all([getReviews(), getTexts()]);
   const average = averageRating(reviews);
 
   return (
@@ -24,17 +26,21 @@ export async function Reviews() {
             ★★★★★
           </p>
           <h2 id="reviews-title" className={`display ${styles.title}`}>
-            Ils nous ont confié leur véhicule
+            <TextLines text={t["reviews.title"]} />
           </h2>
           {average !== null ? (
             <p className={styles.score}>
               <strong>{formatScore(average)}</strong>/5 · {reviews.length} avis
             </p>
           ) : (
-            <p className={styles.text}>Soyez le premier à partager votre expérience !</p>
+            <p className={styles.text}>
+              <TextLines text={t["reviews.empty"]} />
+            </p>
           )}
           {average !== null && (
-            <p className={styles.text}>Découvrez les avis de nos clients et partagez votre expérience à votre tour.</p>
+            <p className={styles.text}>
+              <TextLines text={t["reviews.intro"]} />
+            </p>
           )}
 
           {reviews.length > 0 && <ReviewList reviews={reviews} />}

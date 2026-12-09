@@ -1,42 +1,37 @@
-import { site } from "@/data/site";
+import { getTexts } from "@/lib/content";
 import { Reveal } from "@/components/ui/Reveal";
+import { TextLines } from "@/components/ui/TextLines";
 import styles from "./About.module.css";
 
-const stats = [
-  { value: "2 & 4", label: "roues" },
-  { value: "V2–V12", label: "toutes motorisations" },
-  { value: "100%", label: "réalisé en atelier" },
-];
+const STATS = ["stat1", "stat2", "stat3"] as const;
 
-export function About() {
+export async function About() {
+  const t = await getTexts();
   return (
     <section id="atelier" className={styles.about} aria-labelledby="about-title">
       <div className={`wrap ${styles.grid}`}>
         <Reveal>
-          <p className="eyebrow">L&apos;atelier</p>
+          <p className="eyebrow">{t["about.eyebrow"]}</p>
           <h2 id="about-title" className={`display ${styles.title}`}>
-            Né d&apos;une passion pour les véhicules de caractère
+            <TextLines text={t["about.title"]} />
           </h2>
           <p className={styles.sig}>
-            <b aria-hidden="true">●</b> {site.owner}, fondateur &amp; mécanicien
+            <b aria-hidden="true">●</b> {t["about.signature"]}
           </p>
         </Reveal>
 
         <Reveal className={styles.text}>
           <p>
-            {site.name} est né de la passion de son fondateur pour les véhicules uniques et de caractère. Ici,
-            chaque machine est traitée comme si c&apos;était la nôtre.
+            <TextLines text={t["about.paragraph1"]} />
           </p>
           <p>
-            {site.owner} assure un service technique complet et axé sur les performances&nbsp;: entretien,
-            restauration, customisation, préparation et fabrication de pièces spéciales, le tout en autonomie
-            complète.
+            <TextLines text={t["about.paragraph2"]} />
           </p>
           <dl className={styles.stats}>
-            {stats.map((stat) => (
-              <div key={stat.label} className={styles.stat}>
-                <dt>{stat.value}</dt>
-                <dd>{stat.label}</dd>
+            {STATS.map((stat) => (
+              <div key={stat} className={styles.stat}>
+                <dt>{t[`about.${stat}.value`]}</dt>
+                <dd>{t[`about.${stat}.label`]}</dd>
               </div>
             ))}
           </dl>

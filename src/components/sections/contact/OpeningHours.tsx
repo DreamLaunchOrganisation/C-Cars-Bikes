@@ -17,7 +17,7 @@ const getServerMinute = () => null;
 /** Ordre d'affichage : du lundi au dimanche. */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-export function OpeningHours({ hours }: { hours: DayHours[] }) {
+export function OpeningHours({ hours, title }: { hours: DayHours[]; title: string }) {
   // null côté serveur : le statut « ouvert / fermé » ne s'affiche qu'une fois dans le navigateur
   const minute = useSyncExternalStore(subscribe, getMinute, getServerMinute);
   const now = minute === null ? null : new Date(minute * 60_000);
@@ -27,7 +27,7 @@ export function OpeningHours({ hours }: { hours: DayHours[] }) {
 
   return (
     <div className={styles.box}>
-      <h3 className={`${styles.boxTitle} ${styles.hoursTitle}`}>Horaires</h3>
+      <h3 className={`${styles.boxTitle} ${styles.hoursTitle}`}>{title}</h3>
       {/* Avant le chargement, le badge garde sa place (invisible) pour que la liste ne saute pas */}
       <p
         className={`${styles.openBadge} ${open ? styles.isOpen : ""} ${open === null ? styles.badgePending : ""}`}

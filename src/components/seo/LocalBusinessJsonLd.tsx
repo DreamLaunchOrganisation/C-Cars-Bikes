@@ -1,5 +1,5 @@
 import { site } from "@/data/site";
-import { getContent } from "@/lib/content";
+import { getContent, getTexts } from "@/lib/content";
 import { phoneLinks } from "@/lib/content/phone";
 import { toSchemaTime } from "@/lib/hours";
 
@@ -10,12 +10,12 @@ const SCHEMA_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Fr
  * adresse, téléphone, horaires… affichables dans les résultats de recherche.
  */
 export async function LocalBusinessJsonLd() {
-  const { contact, openingHours } = await getContent();
+  const [{ contact, openingHours }, t] = await Promise.all([getContent(), getTexts()]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "AutoRepair",
     name: site.name,
-    description: site.description,
+    description: t["seo.description"],
     url: site.url,
     image: `${site.url}/icon.png`,
     telephone: phoneLinks(contact.phoneDisplay).international,

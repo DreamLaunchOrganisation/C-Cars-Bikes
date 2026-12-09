@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { readStoredContent, writeStoredContent } from "./store";
 import type { SiteContent } from "./schema";
+import { resolveTexts, type Texts } from "@/lib/texts";
 
 export const CONTENT_TAG = "site-content";
 
@@ -25,4 +26,9 @@ export async function mutateContent(change: (content: SiteContent) => SiteConten
   await writeStoredContent(next);
   updateTag(CONTENT_TAG);
   return next;
+}
+
+/** Textes du site à afficher : ceux modifiés dans l'admin, sinon ceux d'origine. */
+export async function getTexts(): Promise<Texts> {
+  return resolveTexts((await getContent()).texts);
 }

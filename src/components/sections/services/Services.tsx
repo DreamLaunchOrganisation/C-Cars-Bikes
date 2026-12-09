@@ -1,26 +1,30 @@
-import { services } from "@/data/services";
+import { serviceIcons } from "@/data/services";
+import { getTexts } from "@/lib/content";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TextLines } from "@/components/ui/TextLines";
 import styles from "./Services.module.css";
 
-export function Services() {
+export async function Services() {
+  const t = await getTexts();
   return (
     <section id="services" aria-labelledby="services-title">
       <div className="wrap">
         <SectionHeading
           id="services-title"
-          eyebrow="Services"
-          title="Un service technique complet, axé performance"
-          aside="Nous disposons de tout le matériel et de l'outillage nécessaire pour la réalisation en totale autonomie des opérations d'entretien, restauration, customisation, préparation et pour la réalisation de pièces spéciales."
+          eyebrow={t["services.eyebrow"]}
+          title={<TextLines text={t["services.title"]} />}
+          aside={t["services.intro"]}
         />
         <Reveal as="ul" className={styles.grid}>
-          {services.map((service, i) => (
-            <li key={service.title} className={styles.card}>
+          {/* Textes des cartes modifiables dans l'admin ; les icônes restent fixes */}
+          {serviceIcons.map(({ card, icon }, i) => (
+            <li key={card} className={styles.card}>
               <span className={styles.num}>/{String(i + 1).padStart(2, "0")}</span>
-              <Icon name={service.icon} className={styles.icon} />
-              <h3>{service.title}</h3>
-              <p>{service.text}</p>
+              <Icon name={icon} className={styles.icon} />
+              <h3>{t[`services.${card}.title`]}</h3>
+              <p>{t[`services.${card}.text`]}</p>
             </li>
           ))}
         </Reveal>

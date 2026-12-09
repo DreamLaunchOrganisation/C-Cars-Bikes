@@ -893,3 +893,100 @@
 .imageActions .smallBtn:focus-within {
   outline: 2px solid var(--yellow);
 }
+
+/* ---------- Textes du site : une rubrique dépliable par section ---------- */
+
+.textSection {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.textSection summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 14px 20px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.textSection summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Flèche qui tourne à l'ouverture */
+.textSection summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.textSection[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.textSection[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.textSection summary:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.textBadge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(253, 242, 28, 0.12);
+  color: var(--yellow);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.textFields {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+
+.textFieldHead,
+.textFieldFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.textFieldFoot {
+  flex-wrap: wrap;
+  font-weight: 400;
+}
+
+.textCountOver {
+  color: #ff6b72;
+  font-weight: 700;
+}
+
+.linkBtn {
+  margin-left: auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--yellow);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* « Enregistrer » en bas à droite de la rubrique */
+.textSave {
+  display: flex;
+  justify-content: flex-end;
+}

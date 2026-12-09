@@ -1,18 +1,12 @@
 import type { IconName } from "@/components/ui/Icon";
 
-export type Service = { icon: IconName; title: string; text: string };
-
-export const services: Service[] = [
-  { icon: "tire", title: "Pneus auto & moto", text: "Vente et montage, route ou racing." },
-  {
-    icon: "bolt",
-    title: "Diagnostic électrique & électronique",
-    text: "Recherche de pannes, faisceaux, capteurs.",
-  },
-  { icon: "chart", title: "Optimisation de cartographie", text: "Reprogrammation fine de l'injection." },
-  {
-    icon: "carburetor",
-    title: "Injection → carburateur",
-    text: "Conversion complète, réglages sur mesure.",
-  },
-];
+/**
+ * Icônes des 4 cartes « Services », dans l'ordre d'affichage.
+ * Leurs titres et textes sont modifiables dans l'admin : voir services.card1 … card4 dans src/lib/texts.ts.
+ */
+export const serviceIcons = [
+  { card: "card1", icon: "tire" },
+  { card: "card2", icon: "bolt" },
+  { card: "card3", icon: "chart" },
+  { card: "card4", icon: "carburetor" },
+] as const satisfies readonly { card: string; icon: IconName }[];

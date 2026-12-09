@@ -1,9 +1,10 @@
-import { getContent } from "@/lib/content";
+import { getContent, getTexts } from "@/lib/content";
 import { Reveal } from "@/components/ui/Reveal";
+import { TextLines } from "@/components/ui/TextLines";
 import { Gallery } from "./Gallery";
 
 export async function Clients() {
-  const { clients } = await getContent();
+  const [{ clients }, t] = await Promise.all([getContent(), getTexts()]);
   if (clients.length === 0) return null;
 
   return (
@@ -14,9 +15,9 @@ export async function Clients() {
             photos={clients}
             heading={
               <>
-                <p className="eyebrow">Nos clients</p>
+                <p className="eyebrow">{t["clients.eyebrow"]}</p>
                 <h2 id="clients-title" className="display">
-                  Passés par l&apos;atelier
+                  <TextLines text={t["clients.title"]} />
                 </h2>
               </>
             }

@@ -1,22 +1,23 @@
-import { getContent } from "@/lib/content";
+import { getContent, getTexts } from "@/lib/content";
 import { saleCategories } from "@/data/sales";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TextLines } from "@/components/ui/TextLines";
 import { SalesBoard } from "./SalesBoard";
 import styles from "./Sales.module.css";
 
 export async function Sales() {
-  const { sales } = await getContent();
+  const [{ sales }, t] = await Promise.all([getContent(), getTexts()]);
 
   return (
     <section id="vente" aria-labelledby="sales-title">
       <div className="wrap">
         <SectionHeading
           id="sales-title"
-          eyebrow="Vente"
-          title="À vendre à l'atelier"
-          aside="Véhicules sélectionnés, pièces et accessoires. Contactez-nous pour toute disponibilité."
+          eyebrow={t["sales.eyebrow"]}
+          title={<TextLines text={t["sales.title"]} />}
+          aside={t["sales.intro"]}
         />
         <Reveal>
           {sales.length > 0 ? (
@@ -32,7 +33,7 @@ export async function Sales() {
                     <span className={styles.categoryBody}>
                       <span>
                         <strong>{category.title}</strong>
-                        <small>{category.subtitle}</small>
+                        <small>{t[`sales.${category.slug}.subtitle`]}</small>
                       </span>
                       <span className={styles.categoryArrow} aria-hidden="true">
                         →

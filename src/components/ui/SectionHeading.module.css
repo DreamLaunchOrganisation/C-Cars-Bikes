@@ -16,6 +16,8 @@
 .aside {
   color: var(--muted);
   max-width: 400px;
+  /* Retours à la ligne saisis dans l'admin */
+  white-space: pre-line;
 }
 
 @media (max-width: 980px) {

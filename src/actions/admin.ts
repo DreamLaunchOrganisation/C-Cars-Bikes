@@ -9,6 +9,7 @@ import { mutateContent } from "@/lib/content";
 import { appendItem, moveItem, removeItem, updateItem } from "@/lib/content/list-ops";
 import { ContentCorruptedError, StorageNotConfiguredError } from "@/lib/content/store";
 import { refreshReviews } from "@/lib/reviews";
+import { applySectionTexts, InvalidTextError } from "@/lib/texts";
 import { deleteReview, isReviewId } from "@/lib/reviews/store";
 import {
   clientPhotoSchema,
@@ -46,6 +47,7 @@ async function run(change: () => Promise<void>): Promise<ActionResult> {
     if (
       error instanceof UnauthorizedError ||
       error instanceof InvalidInputError ||
+      error instanceof InvalidTextError ||
       error instanceof StorageNotConfiguredError ||
       error instanceof ContentCorruptedError
     ) {
@@ -295,6 +297,18 @@ export async function saveContact(contact: Contact, openingHours: DayHours[]): P
     const validContact = contactSchema.parse(contact);
     const validHours = openingHoursSchema.parse(openingHours);
     await mutateContent((c) => ({ ...c, contact: validContact, openingHours: validHours }));
+  });
+}
+
+/* --- Textes du site ----------------------------------------------------- */
+
+/** Enregistre les textes d'une rubrique (voir src/lib/texts.ts). */
+export async function saveTexts(sectionId: string, values: Record<string, string>): Promise<ActionResult> {
+  return run(async () => {
+    await mutateContent((c) => {
+      const texts = applySectionTexts(c.texts, sectionId, values);
+      return { ...c, texts };
+    });
   });
 }
 

@@ -1,5 +1,6 @@
+import { Fragment } from "react";
 import { site } from "@/data/site";
-import { getContent } from "@/lib/content";
+import { getContent, getTexts } from "@/lib/content";
 import { phoneLinks } from "@/lib/content/phone";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
@@ -8,9 +9,12 @@ import { ContactForm } from "./ContactForm";
 import { OpeningHours } from "./OpeningHours";
 import styles from "./Contact.module.css";
 
+/** Longueur maximale d'une ligne du titre gardée entière. */
+const NOWRAP_MAX = 18;
+
 export async function Contact() {
   const { address } = site;
-  const { contact, openingHours } = await getContent();
+  const [{ contact, openingHours }, t] = await Promise.all([getContent(), getTexts()]);
   const phone = phoneLinks(contact.phoneDisplay);
 
   return (
@@ -18,28 +22,29 @@ export async function Contact() {
       <div className="wrap">
         <SectionHeading
           id="contact-title"
-          eyebrow="Contact"
-          title={
-            <>
-              <span className={styles.nowrap}>Une question&nbsp;?</span>
-              <br />
-              <span className={styles.nowrap}>Un projet&nbsp;?</span>
-            </>
-          }
-          aside={"Décrivez votre véhicule et votre demande, joignez une photo si besoin : on vous recontacte rapidement."}
+          eyebrow={t["contact.eyebrow"]}
+          // Une ligne courte du titre reste entière (« Une question ? » ne se coupe pas) ;
+          // une ligne longue saisie dans l'admin peut passer à la ligne, sinon elle déborderait sur téléphone
+          title={t["contact.title"].split("\n").map((line, i) => (
+            <Fragment key={i}>
+              {i > 0 && <br />}
+              <span className={line.length <= NOWRAP_MAX ? styles.nowrap : undefined}>{line}</span>
+            </Fragment>
+          ))}
+          aside={t["contact.intro"]}
         />
 
         <Reveal className={styles.grid}>
           <div className={styles.box}>
-            <h3 className={styles.boxTitle}>Formulaire de contact</h3>
+            <h3 className={styles.boxTitle}>{t["contact.formTitle"]}</h3>
             <ContactForm />
           </div>
 
           <div className={styles.side}>
-            <OpeningHours hours={openingHours} />
+            <OpeningHours hours={openingHours} title={t["contact.hoursTitle"]} />
 
             <address className={`${styles.box} ${styles.info}`}>
-              <h3 className={styles.boxTitle}>Coordonnées</h3>
+              <h3 className={styles.boxTitle}>{t["contact.infoTitle"]}</h3>
               <a href={phone.href}>
                 <Icon name="phone" strokeWidth={2} />
                 {contact.phoneDisplay}

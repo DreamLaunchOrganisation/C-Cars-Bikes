@@ -1,9 +1,12 @@
 import { site } from "@/data/site";
+import { getTexts } from "@/lib/content";
+import { TextLines } from "@/components/ui/TextLines";
 import { HeroLogo } from "./HeroLogo";
 import { HeroSlideshow } from "./HeroSlideshow";
 import styles from "./Hero.module.css";
 
-export function Hero() {
+export async function Hero() {
+  const t = await getTexts();
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={`wrap ${styles.grid}`}>
@@ -13,15 +16,14 @@ export function Hero() {
             <HeroLogo />
           </h1>
           <p className={styles.lead}>
-            Entretien, restauration, customisation et préparation de deux et quatre roues. Du V-twin au V12,
-            des véhicules d&apos;après-guerre aux technologies récentes.
+            <TextLines text={t["hero.lead"]} />
           </p>
           <div className={styles.ctas}>
             <a href="#contact" className="btn btn-primary">
-              Prendre rendez-vous →
+              {t["hero.ctaPrimary"]}
             </a>
             <a href="#services" className="btn btn-ghost">
-              Nos services
+              {t["hero.ctaSecondary"]}
             </a>
           </div>
         </div>

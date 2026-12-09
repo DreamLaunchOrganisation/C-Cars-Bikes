@@ -101,6 +101,11 @@ export const siteContentSchema = z.object({
   sales: z.array(saleItemSchema),
   contact: contactSchema,
   openingHours: openingHoursSchema,
+  /**
+   * Textes du site modifiés depuis l'admin (clé → texte). Seuls les textes changés sont stockés ;
+   * les autres, et tout le contenu enregistré avant cette fonctionnalité, utilisent ceux de src/lib/texts.ts.
+   */
+  texts: z.record(z.string(), z.string().max(2000)).optional(),
 });
 
 export type Img = z.infer<typeof imgSchema>;
