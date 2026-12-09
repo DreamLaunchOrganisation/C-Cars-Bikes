@@ -75,7 +75,7 @@
   border: 1px solid var(--line);
   overflow: hidden;
   background: #1b1b1b;
-  cursor: zoom-in;
+  cursor: pointer;
   padding: 0;
   color: inherit;
   text-align: left;
