@@ -644,3 +644,109 @@
   grid-row: 1 / span 2;
   align-self: start;
 }
+
+/* ---------- Nos clients : onglets Motos / Autos et recherche ---------- */
+
+.listTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.search {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #111;
+  color: var(--text);
+  font: inherit;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--yellow);
+}
+
+/* ---------- Nos clients : photos d'un nouveau véhicule ---------- */
+
+.newPhotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  margin-bottom: 6px;
+}
+
+.newPhoto {
+  position: relative;
+}
+
+.newPhotoPick {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.newPhotoPick img {
+  display: block;
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+}
+
+.newPhotoMain .newPhotoPick {
+  border-color: var(--yellow);
+}
+
+.newPhotoPick:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.mainBadge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3px 4px;
+  background: var(--yellow);
+  color: #111;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ★ sur une autre photo d'un véhicule existant : la mettre au premier plan */
+.extraMain {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--yellow);
+  color: #111;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.extraMain:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

@@ -32,6 +32,7 @@ import { del } from "@vercel/blob";
 import { deleteReview } from "@/lib/reviews/store";
 import {
   addClientExtras,
+  addClientPhoto,
   addPartner,
   addSaleItem,
   moveClientPhoto,
@@ -39,6 +40,7 @@ import {
   removeClientPhoto,
   removePartner,
   removeReview,
+  setClientMainPhoto,
   setPartnerHidden,
   saveContact,
   updateClientPhoto,
@@ -172,6 +174,39 @@ describe("actions admin", () => {
       expect(await removeClientExtra("client-autos-2", clientImg.src)).toEqual({ ok: true });
       expect(target().extras).toEqual(before());
       expect(del).toHaveBeenCalledWith(clientImg.src);
+    });
+
+    it("crée un véhicule avec ses autres photos dès l'ajout", async () => {
+      const main = { ...clientImg, src: clientImg.src.replace("y.jpg", "main.jpg") };
+      expect(await addClientPhoto({ title: "Ducati Diavel", category: "Motos", image: main, extras: [clientImg] })).toEqual({ ok: true });
+      const added = state.content.clients.at(-1)!;
+      expect(added.image).toEqual(main);
+      expect(added.extras).toEqual([clientImg]);
+    });
+
+    it("refuse à l'ajout une autre photo qui ne vient pas du store Blob", async () => {
+      const result = await addClientPhoto({
+        title: "Ducati Diavel",
+        category: "Motos",
+        image: clientImg,
+        extras: [{ ...clientImg, src: "https://evil.com/z.jpg" }],
+      });
+      expect(result.ok).toBe(false);
+      expect(state.content.clients).toHaveLength(defaultContent.clients.length);
+    });
+
+    it("met une autre photo au premier plan (l'ancienne prend sa place)", async () => {
+      await addClientExtras("client-autos-2", [clientImg]);
+      const oldMain = target().image;
+      expect(await setClientMainPhoto("client-autos-2", clientImg.src)).toEqual({ ok: true });
+      expect(target().image).toEqual(clientImg);
+      expect(target().extras).toEqual([...before(), oldMain]);
+    });
+
+    it("refuse de mettre au premier plan une photo qui n'est pas celle du véhicule", async () => {
+      const result = await setClientMainPhoto("client-autos-2", "https://abc.public.blob.vercel-storage.com/autre.jpg");
+      expect(result.ok).toBe(false);
+      expect(target().image).toEqual(defaultContent.clients.find((c) => c.id === "client-autos-2")!.image);
     });
 
     it("supprime aussi les photos supplémentaires quand on retire le véhicule", async () => {

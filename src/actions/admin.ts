@@ -136,11 +136,37 @@ export async function addClientPhoto(input: {
   title: string;
   category: ClientCategory;
   description?: string;
+  /** Photo au premier plan. */
   image: Img;
+  /** Autres photos du véhicule, envoyées en même temps. */
+  extras?: Img[];
 }): Promise<ActionResult> {
   return run(async () => {
-    const photo = clientPhotoSchema.parse({ id: randomUUID(), ...input, image: checkImage(input.image) });
+    // Champs repris un à un : chaque image doit venir de notre store Blob
+    const photo = clientPhotoSchema.parse({
+      id: randomUUID(),
+      title: input.title,
+      category: input.category,
+      description: input.description,
+      image: checkImage(input.image),
+      extras: Array.isArray(input.extras) && input.extras.length > 0 ? input.extras.map(checkImage) : undefined,
+    });
     await mutateContent((c) => ({ ...c, clients: appendItem(c.clients, photo) }));
+  });
+}
+
+/** Met une autre photo du véhicule au premier plan ; l'ancienne photo principale prend sa place. */
+export async function setClientMainPhoto(id: string, src: string): Promise<ActionResult> {
+  return run(async () => {
+    await mutateContent((c) => {
+      const photo = c.clients.find((p) => p.id === id);
+      if (!photo) throw new InvalidInputError("Ce véhicule n'existe plus : rechargez la page.");
+      const extras = photo.extras ?? [];
+      const index = extras.findIndex((img) => img.src === src);
+      if (index === -1) throw new InvalidInputError("Cette photo n'existe plus : rechargez la page.");
+      const swapped = extras.with(index, photo.image);
+      return { ...c, clients: updateItem<ClientPhoto>(c.clients, id, { image: extras[index], extras: swapped }) };
+    });
   });
 }
 
