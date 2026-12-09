@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { saleCategories, saleCategoryTitle } from "@/data/sales";
 import { imageProps } from "@/lib/content/image-props";
 import type { SaleCategory, SaleItem } from "@/lib/content/schema";
@@ -54,14 +55,18 @@ export function SalesBoard({ items }: { items: SaleItem[] }) {
         {visible.map((item) => (
           <li key={item.id}>
             <button type="button" className={styles.card} onClick={() => setOpened(item)}>
-              <span className={styles.visual}>
-                <Image
-                  {...imageProps(item.image)}
-                  alt=""
-                  sizes="(max-width: 720px) 100vw, (max-width: 980px) 50vw, 25vw"
-                  className={styles.photo}
-                />
-              </span>
+              {item.image ? (
+                <span className={styles.visual}>
+                  <Image
+                    {...imageProps(item.image)}
+                    alt=""
+                    sizes="(max-width: 720px) 100vw, (max-width: 980px) 50vw, 25vw"
+                    className={styles.photo}
+                  />
+                </span>
+              ) : (
+                <CategoryDrawing category={item.category} />
+              )}
               <span className={styles.body}>
                 <small className={styles.chip}>{saleCategoryTitle(item.category)}</small>
                 <span className={styles.description}>{item.description}</span>
@@ -83,7 +88,11 @@ export function SalesBoard({ items }: { items: SaleItem[] }) {
             <button type="button" className={styles.close} aria-label="Fermer" onClick={() => setOpened(null)}>
               ✕
             </button>
-            <Image {...imageProps(opened.image)} alt="" sizes="(max-width: 900px) 100vw, 860px" className={styles.detailPhoto} />
+            {opened.image ? (
+              <Image {...imageProps(opened.image)} alt="" sizes="(max-width: 900px) 100vw, 860px" className={styles.detailPhoto} />
+            ) : (
+              <CategoryDrawing category={opened.category} detail />
+            )}
             <div className={styles.detailBody}>
               <small className={styles.chip}>{saleCategoryTitle(opened.category)}</small>
               <p className={styles.fullDescription}>{opened.description}</p>
@@ -95,5 +104,15 @@ export function SalesBoard({ items }: { items: SaleItem[] }) {
         )}
       </dialog>
     </div>
+  );
+}
+
+/** Annonce sans photo : le dessin de sa catégorie, comme sur les cases par défaut. */
+function CategoryDrawing({ category, detail }: { category: SaleCategory; detail?: boolean }) {
+  const icon = saleCategories.find((c) => c.slug === category)?.icon ?? "car";
+  return (
+    <span className={`${styles.categoryVisual} ${detail ? styles.detailDrawing : ""}`}>
+      <Icon name={icon} strokeWidth={2} />
+    </span>
   );
 }

@@ -229,10 +229,34 @@ export async function moveClientPhoto(id: string, direction: Direction): Promise
 
 /* --- Vente -------------------------------------------------------------- */
 
-export async function addSaleItem(input: { category: SaleCategory; description: string; image: Img }): Promise<ActionResult> {
+/** Sans `image`, l'annonce affiche le dessin par défaut de sa catégorie. */
+export async function addSaleItem(input: { category: SaleCategory; description: string; image?: Img }): Promise<ActionResult> {
   return run(async () => {
-    const item = saleItemSchema.parse({ id: randomUUID(), ...input, image: checkImage(input.image) });
+    const item = saleItemSchema.parse({
+      id: randomUUID(),
+      category: input.category,
+      description: input.description,
+      image: input.image ? checkImage(input.image) : undefined,
+    });
     await mutateContent((c) => ({ ...c, sales: appendItem(c.sales, item) }));
+  });
+}
+
+/** Change la photo d'une annonce, ou la retire (`null`) pour revenir au dessin de la catégorie. */
+export async function setSaleImage(id: string, image: Img | null): Promise<ActionResult> {
+  return run(async () => {
+    const valid = image === null ? undefined : checkImage(image);
+    let previous: string | undefined;
+    await mutateContent((c) => {
+      const item = c.sales.find((s) => s.id === id);
+      if (!item) throw new InvalidInputError("Cette annonce n'existe plus : rechargez la page.");
+      previous = item.image?.src;
+      // Sans photo : la clé est retirée (pas de « image: undefined » dans le contenu enregistré)
+      const next = { ...item, image: valid };
+      if (!valid) delete next.image;
+      return { ...c, sales: c.sales.map((s) => (s.id === id ? next : s)) };
+    });
+    if (previous !== valid?.src) await deleteImage(previous);
   });
 }
 
@@ -250,7 +274,7 @@ export async function removeSaleItem(id: string): Promise<ActionResult> {
   return run(async () => {
     let src: string | undefined;
     await mutateContent((c) => {
-      src = c.sales.find((s) => s.id === id)?.image.src;
+      src = c.sales.find((s) => s.id === id)?.image?.src;
       return { ...c, sales: removeItem(c.sales, id) };
     });
     await deleteImage(src);

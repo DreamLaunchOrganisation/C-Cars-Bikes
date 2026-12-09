@@ -41,6 +41,7 @@ import {
   removePartner,
   removeReview,
   setClientMainPhoto,
+  setSaleImage,
   setPartnerHidden,
   saveContact,
   updateClientPhoto,
@@ -115,6 +116,39 @@ describe("actions admin", () => {
     const id = state.content.sales[0].id;
     expect(await updateSaleItem(id, { category: "motos", description: "Ducati 900 SS" })).toEqual({ ok: true });
     expect(state.content.sales[0]).toMatchObject({ category: "motos", description: "Ducati 900 SS" });
+  });
+
+  describe("image d'une annonce", () => {
+    const saleImg = { src: "https://abc.public.blob.vercel-storage.com/uploads/sales/a.jpg", width: 800, height: 600 };
+    const otherImg = { ...saleImg, src: saleImg.src.replace("a.jpg", "b.jpg") };
+
+    it("publie une annonce sans photo (image par défaut de la catégorie)", async () => {
+      expect(await addSaleItem({ category: "pieces", description: "Carburateur Weber 40 DCOE" })).toEqual({ ok: true });
+      expect(state.content.sales[0].image).toBeUndefined();
+    });
+
+    it("remplace la photo et supprime l'ancienne du stockage", async () => {
+      await addSaleItem({ category: "autos", description: "Alfa Romeo GTV", image: saleImg });
+      const id = state.content.sales[0].id;
+      expect(await setSaleImage(id, otherImg)).toEqual({ ok: true });
+      expect(state.content.sales[0].image).toEqual(otherImg);
+      expect(del).toHaveBeenCalledWith(saleImg.src);
+    });
+
+    it("revient à l'image par défaut de la catégorie", async () => {
+      await addSaleItem({ category: "autos", description: "Alfa Romeo GTV", image: saleImg });
+      const id = state.content.sales[0].id;
+      expect(await setSaleImage(id, null)).toEqual({ ok: true });
+      expect(state.content.sales[0].image).toBeUndefined();
+      expect(del).toHaveBeenCalledWith(saleImg.src);
+    });
+
+    it("refuse une photo qui ne vient pas du store Blob", async () => {
+      await addSaleItem({ category: "autos", description: "Alfa Romeo GTV", image: saleImg });
+      const id = state.content.sales[0].id;
+      expect((await setSaleImage(id, { ...saleImg, src: "https://evil.com/x.jpg" })).ok).toBe(false);
+      expect(state.content.sales[0].image).toEqual(saleImg);
+    });
   });
 
   it("refuse une description vide avec un message clair", async () => {

@@ -260,3 +260,24 @@
     display: none;
   }
 }
+
+/* Annonce sans photo : dessin de la catégorie (même rendu que les cases par défaut) */
+.card .categoryVisual {
+  display: grid;
+}
+
+.card:hover .categoryVisual,
+.card:focus-visible .categoryVisual {
+  color: var(--yellow);
+}
+
+.detailDrawing {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  max-height: 50vh;
+  width: 100%;
+}
+
+.detailDrawing svg {
+  width: 45%;
+}

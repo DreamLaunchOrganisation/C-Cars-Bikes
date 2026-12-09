@@ -82,8 +82,10 @@ section {
   font-family: var(--font-display);
   font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
-  line-height: 0.95;
+  /* Anton est une police très serrée : un peu d'air entre les lettres,
+     et assez d'interligne pour que les accents (É, È…) ne touchent pas la ligne du dessus */
+  letter-spacing: 0.03em;
+  line-height: 1.12;
 }
 
 .eyebrow {

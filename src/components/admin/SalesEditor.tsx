@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { addSaleItem, moveSaleItem, removeSaleItem, updateSaleItem } from "@/actions/admin";
+import { addSaleItem, moveSaleItem, removeSaleItem, setSaleImage, updateSaleItem } from "@/actions/admin";
+import { Icon } from "@/components/ui/Icon";
 import { saleCategories, saleCategoryTitle } from "@/data/sales";
-import type { SaleCategory, SaleItem } from "@/lib/content/schema";
+import type { Img, SaleCategory, SaleItem } from "@/lib/content/schema";
 import { ItemRow, PhotoField, StatusLine, useDraft } from "./parts";
 import { uploadImage } from "./uploadImage";
 import { useConfirm } from "./ConfirmDialog";
@@ -12,22 +13,37 @@ import styles from "./admin.module.css";
 
 const MAX_DESCRIPTION = 500;
 
+type AdminAction = ReturnType<typeof useAdminAction>;
+type ImageChoice = "photo" | "default";
+
+/** Dessin de la catégorie, affiché sur le site quand l'annonce n'a pas de photo. */
+function CategoryDrawing({ category }: { category: SaleCategory }) {
+  const icon = saleCategories.find((c) => c.slug === category)?.icon ?? "car";
+  return <Icon name={icon} strokeWidth={2} aria-hidden="true" />;
+}
+
 export function SalesEditor({ items }: { items: SaleItem[] }) {
-  const { pending, status, setStatus, run } = useAdminAction();
-  const confirm = useConfirm();
+  const action = useAdminAction();
+  const { pending, status, setStatus, run } = action;
   const [category, setCategory] = useState<SaleCategory>("autos");
   const [description, setDescription] = useState("");
+  const [choice, setChoice] = useState<ImageChoice>("photo");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const busy = pending || uploading;
 
   async function onAdd(e: FormEvent) {
     e.preventDefault();
-    if (!file) return setStatus({ kind: "error", text: "Choisissez une photo." });
+    if (choice === "photo" && !file) {
+      return setStatus({ kind: "error", text: "Choisissez une photo, ou l'image par défaut de la catégorie." });
+    }
     setUploading(true);
-    setStatus({ kind: "success", text: "Envoi de la photo…" });
     try {
-      const image = await uploadImage(file, "sales", "photo");
+      let image: Img | undefined;
+      if (choice === "photo" && file) {
+        setStatus({ kind: "success", text: "Envoi de la photo…" });
+        image = await uploadImage(file, "sales", "photo");
+      }
       if (await run(() => addSaleItem({ category, description, image }), "Annonce publiée.")) {
         setDescription("");
         setFile(null);
@@ -63,7 +79,25 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
           </span>
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={MAX_DESCRIPTION} />
         </label>
-        <PhotoField file={file} onChange={setFile} />
+
+        <fieldset className={styles.field}>
+          <legend>Image de l&apos;annonce</legend>
+          <div className={styles.imageChoices}>
+            <label className={`${styles.imageChoice} ${choice === "photo" ? styles.imageChoiceOn : ""}`}>
+              <input type="radio" name="sale-image" checked={choice === "photo"} onChange={() => setChoice("photo")} />
+              <span>Ma photo</span>
+            </label>
+            <label className={`${styles.imageChoice} ${choice === "default" ? styles.imageChoiceOn : ""}`}>
+              <input type="radio" name="sale-image" checked={choice === "default"} onChange={() => setChoice("default")} />
+              <span className={styles.choiceDrawing}>
+                <CategoryDrawing category={category} />
+              </span>
+              <span>Image par défaut ({saleCategoryTitle(category)})</span>
+            </label>
+          </div>
+        </fieldset>
+        {choice === "photo" && <PhotoField file={file} onChange={setFile} />}
+
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {uploading ? "Envoi…" : "Publier l'annonce"}
         </button>
@@ -82,8 +116,8 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
               canUp={i > 0}
               canDown={i < items.length - 1}
               disabled={busy}
-              run={run}
-              confirm={confirm}
+              setUploading={setUploading}
+              action={action}
             />
           ))}
         </ul>
@@ -92,28 +126,54 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
   );
 }
 
-/** Une annonce : champs modifiables et « Enregistrer » en bas à droite de la cellule. */
+/** Une annonce : champs modifiables, choix de l'image, et « Enregistrer » en bas à droite de la cellule. */
 function SaleRow({
   item,
   canUp,
   canDown,
   disabled,
-  run,
-  confirm,
+  setUploading,
+  action,
 }: {
   item: SaleItem;
   canUp: boolean;
   canDown: boolean;
   disabled: boolean;
-  run: ReturnType<typeof useAdminAction>["run"];
-  confirm: ReturnType<typeof useConfirm>;
+  setUploading: (uploading: boolean) => void;
+  action: AdminAction;
 }) {
+  const { run, setStatus } = action;
+  const confirm = useConfirm();
   // Après l'enregistrement, run() rafraîchit la page : les champs reprennent alors les valeurs enregistrées
   const { draft, update, changed } = useDraft({ category: item.category, description: item.description });
+
+  async function onPhoto(file: File) {
+    setUploading(true);
+    try {
+      setStatus({ kind: "success", text: "Envoi de la photo…" });
+      const image = await uploadImage(file, "sales", "photo");
+      await run(() => setSaleImage(item.id, image), item.image ? "Photo remplacée." : "Photo ajoutée.");
+    } catch (error) {
+      setStatus({ kind: "error", text: error instanceof Error ? error.message : "Envoi impossible." });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function switchToDefault() {
+    const ok = await confirm({
+      title: "Utiliser l'image par défaut ?",
+      message: `La photo sera supprimée et remplacée par le dessin de la catégorie « ${saleCategoryTitle(item.category)} ».`,
+      confirmLabel: "Utiliser l'image par défaut",
+    });
+    if (ok) run(() => setSaleImage(item.id, null), "Image par défaut de la catégorie utilisée.");
+  }
 
   return (
     <ItemRow
       image={item.image}
+      // Sans photo : le dessin suit la catégorie en cours de modification
+      placeholder={<CategoryDrawing category={draft.category} />}
       alt={`${saleCategoryTitle(item.category)} : ${item.description.slice(0, 40)}`}
       canUp={canUp}
       canDown={canDown}
@@ -122,7 +182,7 @@ function SaleRow({
       onDelete={async () => {
         const ok = await confirm({
           title: "Supprimer cette annonce ?",
-          message: "Elle sera retirée du site avec sa photo.",
+          message: item.image ? "Elle sera retirée du site avec sa photo." : "Elle sera retirée du site.",
         });
         if (ok) run(() => removeSaleItem(item.id), "Annonce supprimée.");
       }}
@@ -153,6 +213,28 @@ function SaleRow({
           onChange={(e) => update({ description: e.target.value })}
           maxLength={MAX_DESCRIPTION}
         />
+        <div className={styles.imageActions}>
+          <span className={styles.muted}>{item.image ? "Image : ma photo" : "Image : dessin par défaut de la catégorie"}</span>
+          <label className={`btn btn-ghost ${styles.smallBtn} ${disabled ? styles.extraAddDisabled : ""}`}>
+            {item.image ? "Changer la photo" : "Mettre ma photo"}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={disabled}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void onPhoto(file);
+              }}
+            />
+          </label>
+          {item.image && (
+            <button type="button" className={`btn btn-ghost ${styles.smallBtn}`} disabled={disabled} onClick={switchToDefault}>
+              Utiliser l&apos;image par défaut
+            </button>
+          )}
+        </div>
       </div>
     </ItemRow>
   );

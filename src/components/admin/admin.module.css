@@ -750,3 +750,83 @@
   opacity: 0.4;
   cursor: default;
 }
+
+/* ---------- Vente : image de l'annonce (photo ou dessin de la catégorie) ---------- */
+
+.thumbDrawing {
+  display: grid;
+  place-items: center;
+  /* Les dessins se servent de --icon-bg pour masquer leurs traits cachés */
+  --icon-bg: #222;
+  background: var(--icon-bg);
+  color: #777;
+}
+
+.thumbDrawing svg {
+  width: 80%;
+  height: auto;
+  max-height: 80%;
+}
+
+.imageChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.imageChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #111;
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.imageChoiceOn {
+  border-color: var(--yellow);
+}
+
+.imageChoice input {
+  accent-color: var(--yellow);
+}
+
+.choiceDrawing {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 42px;
+  border-radius: 6px;
+  --icon-bg: #222;
+  background: var(--icon-bg);
+  color: #777;
+}
+
+.choiceDrawing svg {
+  width: 85%;
+  height: auto;
+}
+
+.imageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.imageActions .smallBtn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.imageActions .smallBtn:focus-within {
+  outline: 2px solid var(--yellow);
+}

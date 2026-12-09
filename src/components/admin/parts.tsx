@@ -46,7 +46,9 @@ export function StatusLine({ status }: { status: Status }) {
 }
 
 type ItemRowProps = {
-  image: Img;
+  /** Vignette ; à défaut, `placeholder` (ex. dessin de la catégorie). */
+  image?: Img;
+  placeholder?: ReactNode;
   alt: string;
   logo?: boolean;
   canUp: boolean;
@@ -64,10 +66,16 @@ type ItemRowProps = {
 };
 
 /** Une ligne de liste : vignette, champs éventuels, flèches de tri et suppression. */
-export function ItemRow({ image, alt, logo, canUp, canDown, disabled, onMove, onDelete, dimmed, controls, footer, children }: ItemRowProps) {
+export function ItemRow({ image, placeholder, alt, logo, canUp, canDown, disabled, onMove, onDelete, dimmed, controls, footer, children }: ItemRowProps) {
   return (
     <li className={`${styles.item} ${dimmed ? styles.itemDimmed : ""}`}>
-      <img src={image.src} alt={alt} className={logo ? styles.thumbLogo : styles.thumb} loading="lazy" />
+      {image ? (
+        <img src={image.src} alt={alt} className={logo ? styles.thumbLogo : styles.thumb} loading="lazy" />
+      ) : (
+        <span className={`${styles.thumb} ${styles.thumbDrawing}`} role="img" aria-label={alt}>
+          {placeholder}
+        </span>
+      )}
       <div className={styles.itemBody}>{children}</div>
       <div className={styles.itemControls}>
         {controls}

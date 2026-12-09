@@ -52,7 +52,8 @@ export const saleItemSchema = z.object({
   id: z.string().min(1),
   category: z.enum(SALE_CATEGORIES),
   description: z.string().trim().min(1, "Ajoutez une description.").max(500, "500 caractères maximum."),
-  image: imgSchema,
+  /** Photo choisie par l'admin. Absente = dessin par défaut de la catégorie. */
+  image: imgSchema.optional(),
 });
 
 /** Numéro saisi tel qu'il sera affiché : commence par 0 ou +, 9 à 13 chiffres. */
