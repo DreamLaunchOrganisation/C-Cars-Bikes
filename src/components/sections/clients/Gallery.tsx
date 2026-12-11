@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { imageProps } from "@/lib/content/image-props";
 import { CLIENT_CATEGORIES, type ClientCategory, type ClientPhoto, type Img } from "@/lib/content/schema";
 import styles from "./Gallery.module.css";
@@ -258,6 +258,13 @@ export function Gallery({ photos, heading }: Props) {
                   alt={shots.length > 1 ? `${zoomed.title}, photo ${shot + 1} sur ${shots.length}` : zoomed.title}
                   sizes="100vw"
                   className={`${styles.zoomImg} ${shots.length > 1 ? styles.zoomNext : ""}`}
+                  // Proportions et largeur réelle : le CSS calcule la taille sans dépendre du cadre (voir .zoomImg)
+                  style={
+                    {
+                      "--ratio": shots[shot].width / shots[shot].height,
+                      "--natural-w": `${shots[shot].width}px`,
+                    } as CSSProperties
+                  }
                   onClick={() => (shots.length > 1 ? showShot(shot + 1) : setZoomed(null))}
                 />
                 {shots.length > 1 && (

@@ -243,11 +243,28 @@
   gap: 16px;
 }
 
+/*
+ * Taille de la photo calculée directement, sans dépendre de la largeur de son cadre :
+ * la plus petite entre la largeur de l'écran (moins les marges de la boîte), la hauteur permise
+ * multipliée par les proportions (--ratio), et sa largeur réelle (--natural-w), toutes deux
+ * données par le composant. Avant, la photo prenait la largeur « naturelle » de son cadre,
+ * lui-même calé sur la photo : Chrome s'en sortait, Safari sur iPhone l'affichait minuscule.
+ */
+.lightbox {
+  --vh: 1vh;
+}
+
+/* Hauteur réellement visible sur téléphone (barres du navigateur déduites) */
+@supports (height: 1svh) {
+  .lightbox {
+    --vh: 1svh;
+  }
+}
+
 .zoomImg {
-  width: auto;
+  --zoom-max-h: calc(82 * var(--vh));
+  width: min(calc(100vw - 48px), calc(var(--zoom-max-h) * var(--ratio, 1.5)), var(--natural-w, 100vw));
   height: auto;
-  max-width: 100%;
-  max-height: 82vh;
   border-radius: 10px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
@@ -312,10 +329,8 @@
   cursor: default;
 }
 
-/* Sans largeur explicite, quand la photo est plus large que l'écran (mobile),
-   la figure se réduit à sa largeur minimale, où une image en max-width: 100%
-   compte pour 0 : la photo devenait minuscule. On prend la largeur naturelle,
-   plafonnée à celle de l'écran. */
+/* La figure prend la largeur de la photo (calculée dans .zoomImg, sans pourcentage),
+   plafonnée à celle de l'écran par max-width. */
 .lightbox figure:not(.withInfo) {
   width: max-content;
 }
@@ -409,7 +424,7 @@
 
 /* Avec les miniatures, la photo laisse un peu plus de place en hauteur */
 .lightbox:has(.thumbs) .zoomImg {
-  max-height: 70vh;
+  --zoom-max-h: calc(70 * var(--vh));
 }
 
 @media (max-width: 720px) {
@@ -444,7 +459,9 @@
 }
 
 .withInfo .zoomImg {
-  max-height: 70vh;
+  --zoom-max-h: calc(70 * var(--vh));
+  /* Dans sa colonne, à côté de la description : ne jamais la dépasser */
+  max-width: 100%;
 }
 
 .info {
@@ -536,7 +553,7 @@
     padding-top: 48px;
   }
   .withInfo .zoomImg {
-    max-height: 55vh;
+    --zoom-max-h: calc(55 * var(--vh));
   }
   .info {
     max-height: none;
