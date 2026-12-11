@@ -631,12 +631,19 @@
   gap: 6px 12px;
 }
 
+/* Au-delà d'environ 8 lignes, l'avis défile dans son propre ascenseur (comme sur le site).
+   Hauteur maximale et non fixe : dans la liste de l'admin, un avis court reste compact. */
 .reviewComment {
   grid-column: 1;
+  max-height: calc(1.5em * 8);
+  overflow-y: auto;
+  padding-right: 8px;
   white-space: pre-line;
   overflow-wrap: anywhere;
   font-size: 0.95rem;
   line-height: 1.5;
+  scrollbar-width: thin;
+  scrollbar-color: var(--yellow) transparent;
 }
 
 .reviewDelete {
