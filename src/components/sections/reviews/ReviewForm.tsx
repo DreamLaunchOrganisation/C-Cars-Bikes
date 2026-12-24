@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitReview } from "@/actions/reviews";
+import { HONEYPOT_FIELD, withElapsed } from "@/lib/anti-spam";
 import {
   initialReviewState,
   MAX_REVIEW_COMMENT,
@@ -20,8 +21,10 @@ const RATING_LABELS = ["", "Décevant", "Moyen", "Bien", "Très bien", "Excellen
 export function ReviewForm({ googleUrl }: { googleUrl: string }) {
   const router = useRouter();
   // Server Action appelée via une fonction client : la page reste 100 % statique
+  // Heure d'ouverture du formulaire (anti-robots) ; la durée est calculée dans le navigateur à l'envoi
+  const openedAt = useRef(0);
   const [state, formAction, pending] = useActionState(
-    (prev: ReviewState, formData: FormData) => submitReview(prev, formData),
+    (prev: ReviewState, formData: FormData) => submitReview(prev, withElapsed(formData, openedAt.current)),
     initialReviewState,
   );
 
@@ -34,12 +37,11 @@ export function ReviewForm({ googleUrl }: { googleUrl: string }) {
   const rating = picked.for === state ? picked.value : Number(state.values?.rating) || 0;
   const [hover, setHover] = useState(0);
 
-  const startedAt = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Heure d'affichage du formulaire (anti-robots), renseignée côté navigateur
+  // Le chrono repart à chaque ouverture du formulaire (et après une erreur)
   useEffect(() => {
-    if (open && startedAt.current) startedAt.current.value = String(Date.now());
+    if (open) openedAt.current = Date.now();
   }, [open, state]);
 
   // Avis publié : la liste se met à jour
@@ -79,10 +81,9 @@ export function ReviewForm({ googleUrl }: { googleUrl: string }) {
         <form ref={formRef} action={formAction} className={styles.form} aria-describedby="review-status">
           {/* Champ piège invisible pour les robots */}
           <div className={styles.honeypot} aria-hidden="true">
-            <label htmlFor="review-website">Ne pas remplir</label>
-            <input id="review-website" name="website" tabIndex={-1} autoComplete="off" />
+            <label htmlFor="review-zx">Ne pas remplir</label>
+            <input id="review-zx" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
           </div>
-          <input ref={startedAt} type="hidden" name="startedAt" />
 
           <div className={styles.field}>
             <label htmlFor="review-name">

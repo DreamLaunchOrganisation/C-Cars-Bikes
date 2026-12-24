@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { sendContactMessage } from "@/actions/contact";
+import { HONEYPOT_FIELD, withElapsed } from "@/lib/anti-spam";
 import {
   MAX_FILE_SIZE,
   initialContactState,
@@ -49,10 +50,12 @@ function Field({ name, label, required, span = 3, half, type = "text", error, ..
 }
 
 export function ContactForm() {
+  // Heure d'affichage du formulaire (anti-robots) ; la durée est calculée dans le navigateur à l'envoi
+  const openedAt = useRef(0);
   // Server Action appelée via une fonction client : la page reste 100 % statique
   // (passer l'action directement rendrait la page dynamique avec Cache Components).
   const [state, formAction, pending] = useActionState(
-    (prev: ContactState, formData: FormData) => sendContactMessage(prev, formData),
+    (prev: ContactState, formData: FormData) => sendContactMessage(prev, withElapsed(formData, openedAt.current)),
     initialContactState,
   );
   // Fichier choisi, lié à l'état courant : il s'efface après chaque envoi (le formulaire est réinitialisé)
@@ -63,11 +66,9 @@ export function ContactForm() {
   });
   const fileLabel = picked.for === state ? picked.name : null;
   const fileError = picked.for === state ? picked.error : null;
-  const startedAt = useRef<HTMLInputElement>(null);
-
-  // Heure d'affichage du formulaire (anti-robots), renseignée côté navigateur
+  // Le chrono (anti-robots) repart à l'affichage du formulaire et après chaque envoi
   useEffect(() => {
-    if (startedAt.current) startedAt.current.value = String(Date.now());
+    openedAt.current = Date.now();
   }, [state]);
 
   const v = state.values ?? {};
@@ -87,10 +88,9 @@ export function ContactForm() {
     <form action={formAction} className={styles.form} aria-describedby="contact-status">
       {/* Champ piège invisible pour les robots */}
       <div className={styles.honeypot} aria-hidden="true">
-        <label htmlFor="website">Ne pas remplir</label>
-        <input id="website" name="website" tabIndex={-1} autoComplete="off" />
+        <label htmlFor="contact-zx">Ne pas remplir</label>
+        <input id="contact-zx" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
       </div>
-      <input ref={startedAt} type="hidden" name="startedAt" />
 
       <Field name="nom" label="Nom" required autoComplete="family-name" defaultValue={v.nom} error={err.nom} />
       <Field name="prenom" label="Prénom" required autoComplete="given-name" defaultValue={v.prenom} error={err.prenom} />

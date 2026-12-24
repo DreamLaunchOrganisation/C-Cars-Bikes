@@ -4,11 +4,9 @@ import { refreshReviews } from "@/lib/reviews";
 import { reviewInputSchema, type ReviewFieldName, type ReviewState } from "@/lib/reviews/schema";
 import { TooManyReviewsError, writeReview } from "@/lib/reviews/store";
 import { StorageNotConfiguredError } from "@/lib/content/store";
+import { botReason } from "@/lib/anti-spam";
 
 const FIELDS: ReviewFieldName[] = ["name", "rating", "comment"];
-
-/** Délai minimum entre l'affichage du formulaire et l'envoi (anti-robots). */
-const MIN_FILL_TIME_MS = 3000;
 
 const THANKS = "Merci ! Votre avis est en ligne.";
 
@@ -19,10 +17,10 @@ export async function submitReview(_prev: ReviewState, formData: FormData): Prom
     string
   >;
 
-  // --- Anti-spam : champ piège rempli ou envoi trop rapide → on ignore en silence
-  const honeypot = String(formData.get("website") ?? "");
-  const startedAt = Number(formData.get("startedAt") ?? 0);
-  if (honeypot || (startedAt && Date.now() - startedAt < MIN_FILL_TIME_MS)) {
+  // --- Anti-spam : faux « merci » pour un robot, mais trace dans les logs pour pouvoir vérifier
+  const bot = botReason(formData);
+  if (bot) {
+    console.warn(`[reviews] avis ignoré par l'anti-spam : ${bot}`);
     return { status: "success", message: THANKS };
   }
 

@@ -2,6 +2,7 @@
 
 import { getContent } from "@/lib/content";
 import { sendMail } from "@/lib/mailer";
+import { botReason } from "@/lib/anti-spam";
 import {
   ALLOWED_FILE_TYPES,
   MAX_FILE_SIZE,
@@ -11,9 +12,6 @@ import {
 } from "@/lib/contact-schema";
 
 const FIELDS: ContactFieldName[] = ["nom", "prenom", "rue", "numero", "cp", "localite", "tel", "email", "question"];
-
-/** Délai minimum entre l'affichage du formulaire et l'envoi (anti-robots). */
-const MIN_FILL_TIME_MS = 3000;
 
 const LABELS: Record<Exclude<ContactFieldName, "question">, string> = {
   nom: "Nom",
@@ -36,10 +34,10 @@ export async function sendContactMessage(_prev: ContactState, formData: FormData
     string
   >;
 
-  // --- Anti-spam : champ piège rempli ou envoi trop rapide → on ignore en silence
-  const honeypot = String(formData.get("website") ?? "");
-  const startedAt = Number(formData.get("startedAt") ?? 0);
-  if (honeypot || (startedAt && Date.now() - startedAt < MIN_FILL_TIME_MS)) {
+  // --- Anti-spam : faux « merci » pour un robot, mais trace dans les logs pour pouvoir vérifier
+  const bot = botReason(formData);
+  if (bot) {
+    console.warn(`[contact] message ignoré par l'anti-spam : ${bot}`);
     return { status: "success", message: "Merci ! Votre message a bien été envoyé." };
   }
 

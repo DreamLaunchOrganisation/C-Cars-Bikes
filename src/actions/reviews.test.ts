@@ -11,14 +11,14 @@ import { refreshReviews } from "@/lib/reviews";
 import { writeReview } from "@/lib/reviews/store";
 import { initialReviewState } from "@/lib/reviews/schema";
 import { submitReview } from "./reviews";
+import { ELAPSED_FIELD, HONEYPOT_FIELD } from "@/lib/anti-spam";
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
   return data;
 };
-const longAgo = String(Date.now() - 60_000);
-const valid = { name: "Julien D.", rating: "4", comment: "Accueil sympa et travail soigné.", startedAt: longAgo };
+const valid = { name: "Julien D.", rating: "4", comment: "Accueil sympa et travail soigné.", [ELAPSED_FIELD]: "20000" };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -31,8 +31,8 @@ describe("submitReview", () => {
   });
 
   it("ignore en silence un robot (champ piège ou envoi trop rapide)", async () => {
-    expect((await submitReview(initialReviewState, form({ ...valid, website: "x" }))).status).toBe("success");
-    expect((await submitReview(initialReviewState, form({ ...valid, startedAt: String(Date.now()) }))).status).toBe("success");
+    expect((await submitReview(initialReviewState, form({ ...valid, [HONEYPOT_FIELD]: "x" }))).status).toBe("success");
+    expect((await submitReview(initialReviewState, form({ ...valid, [ELAPSED_FIELD]: "500" }))).status).toBe("success");
     expect(writeReview).not.toHaveBeenCalled();
   });
 
