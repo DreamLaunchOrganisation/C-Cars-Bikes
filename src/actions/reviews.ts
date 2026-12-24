@@ -34,8 +34,9 @@ export async function submitReview(_prev: ReviewState, formData: FormData): Prom
     return { status: "error", message: "Merci de corriger les champs indiqués.", errors, values };
   }
 
+  let reviewId: string;
   try {
-    await writeReview(parsed.data);
+    reviewId = await writeReview(parsed.data);
   } catch (error) {
     if (error instanceof TooManyReviewsError) return { status: "error", message: error.message, values };
     if (!(error instanceof StorageNotConfiguredError)) console.error("[reviews] avis non enregistré :", error);
@@ -43,5 +44,5 @@ export async function submitReview(_prev: ReviewState, formData: FormData): Prom
   }
 
   refreshReviews();
-  return { status: "success", message: THANKS };
+  return { status: "success", message: THANKS, reviewId };
 }

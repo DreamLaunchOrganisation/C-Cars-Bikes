@@ -46,17 +46,19 @@ export async function readReviews(): Promise<Review[]> {
   return reviews.filter((r): r is Review => r !== null).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function writeReview(input: ReviewInput, now = new Date()): Promise<void> {
+/** Enregistre un avis et renvoie son identifiant (chemin du fichier). */
+export async function writeReview(input: ReviewInput, now = new Date()): Promise<string> {
   if (!isStorageConfigured()) throw new StorageNotConfiguredError();
   const { blobs } = await list({ prefix: PREFIX, limit: MAX_REVIEWS });
   if (blobs.length >= MAX_REVIEWS) throw new TooManyReviewsError();
 
   const review = { name: input.name, rating: input.rating, comment: input.comment, createdAt: now.toISOString() };
-  await put(`${PREFIX}${String(now.getTime()).padStart(15, "0")}.json`, JSON.stringify(review), {
+  const blob = await put(`${PREFIX}${String(now.getTime()).padStart(15, "0")}.json`, JSON.stringify(review), {
     access: "public",
     addRandomSuffix: true,
     contentType: "application/json",
   });
+  return blob.pathname;
 }
 
 export async function deleteReview(id: string): Promise<void> {

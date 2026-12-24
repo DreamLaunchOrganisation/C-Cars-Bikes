@@ -1,9 +1,13 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RatingStars } from "@/components/ui/RatingStars";
 import { formatReviewDate, type Review } from "@/lib/reviews/schema";
+import { clearPublished, usePublishedId } from "./published";
 import styles from "./Reviews.module.css";
+
+/** Durée de la mise en évidence de l'avis tout juste publié. */
+const HIGHLIGHT_MS = 4000;
 
 /** Avis affichés d'abord, puis par paquets avec « Voir plus d'avis » : 6 sur PC, 3 sur smartphone. */
 const PAGE_DESKTOP = 6;
@@ -28,6 +32,20 @@ export function ReviewList({ reviews }: { reviews: Review[] }) {
   const shown = page * (1 + extra);
   const rest = reviews.length - shown;
 
+  // Avis tout juste publié par le visiteur : dès qu'il apparaît dans la liste rafraîchie,
+  // on défile jusqu'à lui et il reste mis en évidence quelques secondes
+  const publishedId = usePublishedId();
+  const highlighted = publishedId !== null && reviews.some((r) => r.id === publishedId) ? publishedId : null;
+
+  useEffect(() => {
+    if (!highlighted) return;
+    const card = listRef.current?.querySelector<HTMLElement>(`[data-review-id="${CSS.escape(highlighted)}"]`);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+    const timer = setTimeout(clearPublished, HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [highlighted]);
+
   function collapse() {
     setExtra(0);
     // Sans cela, on resterait tout en bas, loin des avis encore affichés.
@@ -43,7 +61,11 @@ export function ReviewList({ reviews }: { reviews: Review[] }) {
         aria-label="Avis de nos clients"
       >
         {reviews.slice(0, shown).map((review) => (
-          <li key={review.id} className={styles.card}>
+          <li
+            key={review.id}
+            data-review-id={review.id}
+            className={`${styles.card} ${review.id === highlighted ? styles.cardNew : ""}`}
+          >
             <RatingStars rating={review.rating} />
             <p className={styles.comment}>{review.comment}</p>
             <p className={styles.author}>

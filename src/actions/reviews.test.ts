@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/reviews", () => ({ refreshReviews: vi.fn() }));
 vi.mock("@/lib/reviews/store", () => ({
   TooManyReviewsError: class extends Error {},
-  writeReview: vi.fn(async () => {}),
+  writeReview: vi.fn(async () => "reviews/001766000000000-AbC123.json"),
 }));
 vi.mock("@/lib/content/store", () => ({ StorageNotConfiguredError: class extends Error {} }));
 
@@ -28,6 +28,11 @@ describe("submitReview", () => {
     expect(state.status).toBe("success");
     expect(writeReview).toHaveBeenCalledWith({ name: "Julien D.", rating: 4, comment: "Accueil sympa et travail soigné." });
     expect(refreshReviews).toHaveBeenCalled();
+  });
+
+  it("renvoie l'identifiant de l'avis publié (la page s'y place pour le montrer)", async () => {
+    const state = await submitReview(initialReviewState, form(valid));
+    expect(state.reviewId).toBe("reviews/001766000000000-AbC123.json");
   });
 
   it("ignore en silence un robot (champ piège ou envoi trop rapide)", async () => {

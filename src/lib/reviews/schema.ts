@@ -50,6 +50,8 @@ export type ReviewState = {
   errors?: Partial<Record<ReviewFieldName, string>>;
   /** Valeurs saisies, renvoyées en cas d'erreur pour ne rien perdre. */
   values?: Partial<Record<ReviewFieldName, string>>;
+  /** Avis tout juste publié : la page défile jusqu'à lui pour le montrer. */
+  reviewId?: string;
 };
 
 export const initialReviewState: ReviewState = { status: "idle" };

@@ -10,7 +10,11 @@ import {
   MAX_REVIEW_NAME,
   type ReviewState,
 } from "@/lib/reviews/schema";
+import { announcePublished } from "./published";
 import styles from "./Reviews.module.css";
+
+/** Durée d'affichage du message de remerciement. */
+const TOAST_MS = 5000;
 
 const RATING_LABELS = ["", "Décevant", "Moyen", "Bien", "Très bien", "Excellent"];
 
@@ -44,10 +48,21 @@ export function ReviewForm({ googleUrl }: { googleUrl: string }) {
     if (open) openedAt.current = Date.now();
   }, [open, state]);
 
-  // Avis publié : la liste se met à jour
+  // Avis publié : la liste se met à jour, puis elle défile jusqu'à lui (voir ReviewList)
   useEffect(() => {
-    if (state.status === "success") router.refresh();
+    if (state.status !== "success") return;
+    if (state.reviewId) announcePublished(state.reviewId);
+    router.refresh();
   }, [state, router]);
+
+  // Message de remerciement en toast, qui disparaît tout seul (lié à l'envoi qui l'a produit)
+  const [dismissed, setDismissed] = useState<ReviewState | null>(null);
+  const showToast = state.status === "success" && dismissed !== state;
+  useEffect(() => {
+    if (state.status !== "success") return;
+    const timer = setTimeout(() => setDismissed(state), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
 
   const v = state.values ?? {};
   const err = state.errors ?? {};
@@ -74,7 +89,17 @@ export function ReviewForm({ googleUrl }: { googleUrl: string }) {
       </div>
 
       <div role="status" aria-live="polite">
-        {!open && state.status === "success" && <p className={styles.thanks}>✓ {state.message}</p>}
+        {showToast && (
+          <div className={styles.toast}>
+            <span className={styles.toastIcon} aria-hidden="true">
+              ✓
+            </span>
+            {state.message}
+            <button type="button" className={styles.toastClose} aria-label="Fermer" onClick={() => setDismissed(state)}>
+              ✕
+            </button>
+          </div>
+        )}
       </div>
 
       {open && (
