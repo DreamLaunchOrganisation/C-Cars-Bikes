@@ -129,14 +129,20 @@
   border-color: var(--yellow);
 }
 
+/* Cadre aux proportions fixes : la photo y est posée en absolu, sinon (carte en flex)
+   elle agrandit le cadre jusqu'à sa taille naturelle */
 .visual {
   display: block;
   position: relative;
+  flex-shrink: 0;
   aspect-ratio: 4 / 3;
+  overflow: hidden;
   background: #1b1b1b;
 }
 
 .photo {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -420,7 +426,7 @@
   }
 }
 
-/* ---------- Téléphone : annonces en carrousel, mêmes dimensions que « Nos clients » ---------- */
+/* ---------- Téléphone : annonces en carrousel, photos aux dimensions de « Nos clients » ---------- */
 
 .hint {
   display: none;
@@ -449,15 +455,7 @@
   .board .card:focus-visible {
     transform: none;
   }
-  /* Photo + texte compact : la carte a environ la hauteur d'une carte de « Nos clients » */
-  .board .visual,
-  .board .categoryVisual {
-    aspect-ratio: 16 / 9;
-  }
-  .board .categoryVisual svg {
-    width: 52%;
-    max-height: 80%;
-  }
+  /* Photo au même format que « Nos clients » (4/3 sur 86 % de la largeur), texte compact */
   .board .body {
     gap: 6px;
     padding: 12px 14px 14px;
