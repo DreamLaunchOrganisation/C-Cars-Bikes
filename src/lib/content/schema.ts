@@ -47,6 +47,7 @@ export const clientPhotoSchema = z.object({
 });
 
 export const SALE_CATEGORIES = ["autos", "motos", "pieces", "divers"] as const;
+export const MAX_SALE_EXTRAS = 20;
 
 export const saleItemSchema = z.object({
   id: z.string().min(1),
@@ -54,6 +55,8 @@ export const saleItemSchema = z.object({
   description: z.string().trim().min(1, "Ajoutez une description.").max(500, "500 caractères maximum."),
   /** Photo choisie par l'admin. Absente = dessin par défaut de la catégorie. */
   image: imgSchema.optional(),
+  /** Autres photos de l'article, que le visiteur fait défiler. Seulement avec une photo principale. */
+  extras: z.array(imgSchema).max(MAX_SALE_EXTRAS, `${MAX_SALE_EXTRAS} photos supplémentaires maximum.`).optional(),
 });
 
 /** Numéro saisi tel qu'il sera affiché : commence par 0 ou +, 9 à 13 chiffres. */

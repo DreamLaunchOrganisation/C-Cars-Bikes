@@ -24,6 +24,7 @@ import {
   type DayHours,
   type Img,
   type SaleCategory,
+  type SaleItem,
 } from "@/lib/content/schema";
 
 /*
@@ -231,35 +232,98 @@ export async function moveClientPhoto(id: string, direction: Direction): Promise
 
 /* --- Vente -------------------------------------------------------------- */
 
-/** Sans `image`, l'annonce affiche le dessin par défaut de sa catégorie. */
-export async function addSaleItem(input: { category: SaleCategory; description: string; image?: Img }): Promise<ActionResult> {
+/** Sans `image`, l'annonce affiche le dessin par défaut de sa catégorie (et n'a pas d'autres photos). */
+export async function addSaleItem(input: {
+  category: SaleCategory;
+  description: string;
+  image?: Img;
+  /** Autres photos de l'article, envoyées en même temps. */
+  extras?: Img[];
+}): Promise<ActionResult> {
   return run(async () => {
+    const image = input.image ? checkImage(input.image) : undefined;
+    const extras = image && Array.isArray(input.extras) && input.extras.length > 0 ? input.extras.map(checkImage) : undefined;
     const item = saleItemSchema.parse({
       id: randomUUID(),
       category: input.category,
       description: input.description,
-      image: input.image ? checkImage(input.image) : undefined,
+      image,
+      extras,
     });
     await mutateContent((c) => ({ ...c, sales: appendItem(c.sales, item) }));
   });
 }
 
-/** Change la photo d'une annonce, ou la retire (`null`) pour revenir au dessin de la catégorie. */
+/**
+ * Change la photo principale d'une annonce (les autres sont gardées), ou la retire (`null`)
+ * pour revenir au dessin de la catégorie : les autres photos sont alors supprimées aussi.
+ */
 export async function setSaleImage(id: string, image: Img | null): Promise<ActionResult> {
   return run(async () => {
     const valid = image === null ? undefined : checkImage(image);
-    let previous: string | undefined;
+    let removed: string[] = [];
     await mutateContent((c) => {
-      const item = c.sales.find((s) => s.id === id);
-      if (!item) throw new InvalidInputError("Cette annonce n'existe plus : rechargez la page.");
-      previous = item.image?.src;
-      // Sans photo : la clé est retirée (pas de « image: undefined » dans le contenu enregistré)
-      const next = { ...item, image: valid };
-      if (!valid) delete next.image;
+      const item = findSale(c.sales, id);
+      removed = item.image && item.image.src !== valid?.src ? [item.image.src] : [];
+      // Sans photo : les clés sont retirées (pas de « image: undefined » dans le contenu enregistré)
+      const next: SaleItem = { ...item, image: valid };
+      if (!valid) {
+        removed.push(...(item.extras ?? []).map((img) => img.src));
+        delete next.image;
+        delete next.extras;
+      }
       return { ...c, sales: c.sales.map((s) => (s.id === id ? next : s)) };
     });
-    if (previous !== valid?.src) await deleteImage(previous);
+    await Promise.all(removed.map(deleteImage));
   });
+}
+
+/** Met une autre photo de l'article au premier plan ; l'ancienne photo principale prend sa place. */
+export async function setSaleMainPhoto(id: string, src: string): Promise<ActionResult> {
+  return run(async () => {
+    await mutateContent((c) => {
+      const item = findSale(c.sales, id);
+      const extras = item.extras ?? [];
+      const index = extras.findIndex((img) => img.src === src);
+      if (!item.image || index === -1) throw new InvalidInputError("Cette photo n'existe plus : rechargez la page.");
+      const swapped = extras.with(index, item.image);
+      return { ...c, sales: updateItem<SaleItem>(c.sales, id, { image: extras[index], extras: swapped }) };
+    });
+  });
+}
+
+/** Ajoute des photos à une annonce qui a déjà sa propre photo principale. */
+export async function addSaleExtras(id: string, images: Img[]): Promise<ActionResult> {
+  return run(async () => {
+    if (!Array.isArray(images) || images.length === 0) throw new InvalidInputError("Choisissez au moins une photo.");
+    const valid = images.map(checkImage);
+    await mutateContent((c) => {
+      const item = findSale(c.sales, id);
+      if (!item.image) throw new InvalidInputError("Mettez d'abord une photo principale à cette annonce.");
+      const extras = saleItemSchema.shape.extras.parse([...(item.extras ?? []), ...valid]);
+      return { ...c, sales: updateItem<SaleItem>(c.sales, id, { extras }) };
+    });
+  });
+}
+
+/** Retire une photo supplémentaire d'une annonce. */
+export async function removeSaleExtra(id: string, src: string): Promise<ActionResult> {
+  return run(async () => {
+    let removed: string | undefined;
+    await mutateContent((c) => {
+      const extras = c.sales.find((s) => s.id === id)?.extras;
+      if (!extras?.some((img) => img.src === src)) return c;
+      removed = src;
+      return { ...c, sales: updateItem<SaleItem>(c.sales, id, { extras: extras.filter((img) => img.src !== src) }) };
+    });
+    await deleteImage(removed);
+  });
+}
+
+function findSale(sales: SaleItem[], id: string): SaleItem {
+  const item = sales.find((s) => s.id === id);
+  if (!item) throw new InvalidInputError("Cette annonce n'existe plus : rechargez la page.");
+  return item;
 }
 
 export async function updateSaleItem(
@@ -274,12 +338,13 @@ export async function updateSaleItem(
 
 export async function removeSaleItem(id: string): Promise<ActionResult> {
   return run(async () => {
-    let src: string | undefined;
+    let srcs: string[] = [];
     await mutateContent((c) => {
-      src = c.sales.find((s) => s.id === id)?.image?.src;
+      const item = c.sales.find((s) => s.id === id);
+      srcs = item?.image ? [item.image.src, ...(item.extras ?? []).map((img) => img.src)] : [];
       return { ...c, sales: removeItem(c.sales, id) };
     });
-    await deleteImage(src);
+    await Promise.all(srcs.map(deleteImage));
   });
 }
 

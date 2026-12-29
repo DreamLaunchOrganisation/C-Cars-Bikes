@@ -34,14 +34,18 @@ import {
   addClientExtras,
   addClientPhoto,
   addPartner,
+  addSaleExtras,
   addSaleItem,
   moveClientPhoto,
   removeClientExtra,
   removeClientPhoto,
   removePartner,
   removeReview,
+  removeSaleExtra,
+  removeSaleItem,
   setClientMainPhoto,
   setSaleImage,
+  setSaleMainPhoto,
   setPartnerHidden,
   saveContact,
   saveTexts,
@@ -149,6 +153,75 @@ describe("actions admin", () => {
       const id = state.content.sales[0].id;
       expect((await setSaleImage(id, { ...saleImg, src: "https://evil.com/x.jpg" })).ok).toBe(false);
       expect(state.content.sales[0].image).toEqual(saleImg);
+    });
+  });
+
+  describe("photos supplémentaires d'une annonce", () => {
+    const img = (name: string) => ({ src: `https://abc.public.blob.vercel-storage.com/uploads/sales/${name}.jpg`, width: 800, height: 600 });
+    const [main, b, c] = [img("main"), img("b"), img("c")];
+    const create = async () => {
+      expect(await addSaleItem({ category: "autos", description: "Alfa Romeo GTV", image: main, extras: [b] })).toEqual({ ok: true });
+      return state.content.sales[0].id;
+    };
+
+    it("publie une annonce avec plusieurs photos", async () => {
+      await create();
+      expect(state.content.sales[0]).toMatchObject({ image: main, extras: [b] });
+    });
+
+    it("refuse une photo supplémentaire étrangère au store Blob", async () => {
+      const result = await addSaleItem({ category: "autos", description: "GTV", image: main, extras: [{ ...b, src: "https://evil.com/x.jpg" }] });
+      expect(result.ok).toBe(false);
+      expect(state.content.sales.some((s) => s.description === "GTV")).toBe(false);
+    });
+
+    it("ignore les photos supplémentaires d'une annonce sans photo", async () => {
+      await addSaleItem({ category: "pieces", description: "Carburateur", extras: [b] });
+      expect(state.content.sales[0].extras).toBeUndefined();
+    });
+
+    it("ajoute puis retire une photo supplémentaire", async () => {
+      const id = await create();
+      expect(await addSaleExtras(id, [c])).toEqual({ ok: true });
+      expect(state.content.sales[0].extras).toEqual([b, c]);
+      expect(await removeSaleExtra(id, b.src)).toEqual({ ok: true });
+      expect(state.content.sales[0].extras).toEqual([c]);
+      expect(del).toHaveBeenCalledWith(b.src);
+    });
+
+    it("refuse d'ajouter des photos à une annonce sans photo principale", async () => {
+      await addSaleItem({ category: "pieces", description: "Carburateur" });
+      const result = await addSaleExtras(state.content.sales[0].id, [c]);
+      expect(result.ok).toBe(false);
+    });
+
+    it("met une autre photo au premier plan", async () => {
+      const id = await create();
+      expect(await setSaleMainPhoto(id, b.src)).toEqual({ ok: true });
+      expect(state.content.sales[0]).toMatchObject({ image: b, extras: [main] });
+      expect(del).not.toHaveBeenCalled();
+    });
+
+    it("le retour à l'image par défaut supprime aussi les photos supplémentaires", async () => {
+      const id = await create();
+      expect(await setSaleImage(id, null)).toEqual({ ok: true });
+      expect(state.content.sales[0].image).toBeUndefined();
+      expect(state.content.sales[0].extras).toBeUndefined();
+      expect(del).toHaveBeenCalledWith(main.src);
+      expect(del).toHaveBeenCalledWith(b.src);
+    });
+
+    it("changer la photo principale garde les autres", async () => {
+      const id = await create();
+      await setSaleImage(id, c);
+      expect(state.content.sales[0]).toMatchObject({ image: c, extras: [b] });
+    });
+
+    it("supprimer l'annonce supprime toutes ses photos", async () => {
+      const id = await create();
+      expect(await removeSaleItem(id)).toEqual({ ok: true });
+      expect(del).toHaveBeenCalledWith(main.src);
+      expect(del).toHaveBeenCalledWith(b.src);
     });
   });
 

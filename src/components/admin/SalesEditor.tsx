@@ -1,19 +1,30 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { addSaleItem, moveSaleItem, removeSaleItem, setSaleImage, updateSaleItem } from "@/actions/admin";
+import {
+  addSaleExtras,
+  addSaleItem,
+  moveSaleItem,
+  removeSaleExtra,
+  removeSaleItem,
+  setSaleImage,
+  setSaleMainPhoto,
+  updateSaleItem,
+} from "@/actions/admin";
 import { Icon } from "@/components/ui/Icon";
 import { saleCategories, saleCategoryTitle } from "@/data/sales";
-import type { Img, SaleCategory, SaleItem } from "@/lib/content/schema";
-import { ItemRow, PhotoField, StatusLine, useDraft } from "./parts";
+import { MAX_SALE_EXTRAS, type Img, type SaleCategory, type SaleItem } from "@/lib/content/schema";
+import { ItemRow, StatusLine, useDraft } from "./parts";
+import { ExtraPhotos, mainFirst, NewPhotosField, uploadPhotos, type AdminAction } from "./photos";
 import { uploadImage } from "./uploadImage";
 import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
 import styles from "./admin.module.css";
 
 const MAX_DESCRIPTION = 500;
+/** Photo au premier plan + autres photos : nombre maximum de fichiers choisis à l'ajout. */
+const MAX_NEW_PHOTOS = 1 + MAX_SALE_EXTRAS;
 
-type AdminAction = ReturnType<typeof useAdminAction>;
 type ImageChoice = "photo" | "default";
 
 /** Dessin de la catégorie, affiché sur le site quand l'annonce n'a pas de photo. */
@@ -39,25 +50,25 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
   const [category, setCategory] = useState<SaleCategory>("autos");
   const [description, setDescription] = useState("");
   const [choice, setChoice] = useState<ImageChoice>("photo");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [main, setMain] = useState(0);
   const [uploading, setUploading] = useState(false);
   const busy = pending || uploading;
 
   async function onAdd(e: FormEvent) {
     e.preventDefault();
-    if (choice === "photo" && !file) {
-      return setStatus({ kind: "error", text: "Choisissez une photo, ou l'image par défaut de la catégorie." });
+    if (choice === "photo" && files.length === 0) {
+      return setStatus({ kind: "error", text: "Choisissez au moins une photo, ou l'image par défaut de la catégorie." });
     }
     setUploading(true);
     try {
       let image: Img | undefined;
-      if (choice === "photo" && file) {
-        setStatus({ kind: "success", text: "Envoi de la photo…" });
-        image = await uploadImage(file, "sales", "photo");
-      }
-      if (await run(() => addSaleItem({ category, description, image }), "Annonce publiée.")) {
+      let extras: Img[] = [];
+      if (choice === "photo") [image, ...extras] = await uploadPhotos(mainFirst(files, main), "sales", setStatus);
+      if (await run(() => addSaleItem({ category, description, image, extras }), "Annonce publiée.")) {
         setDescription("");
-        setFile(null);
+        setFiles([]);
+        setMain(0);
       }
     } catch (error) {
       setStatus({ kind: "error", text: error instanceof Error ? error.message : "Envoi impossible." });
@@ -108,7 +119,7 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
               </span>
               <span className={styles.choiceText}>
                 <strong>Ma photo</strong>
-                <small>Une photo de l&apos;article</small>
+                <small>Une ou plusieurs photos de l&apos;article</small>
               </span>
             </label>
             <label className={`${styles.imageChoice} ${choice === "default" ? styles.imageChoiceOn : ""}`}>
@@ -129,7 +140,23 @@ export function SalesEditor({ items }: { items: SaleItem[] }) {
             </label>
           </div>
         </fieldset>
-        {choice === "photo" && <PhotoField file={file} onChange={setFile} />}
+        {choice === "photo" && (
+          <NewPhotosField
+            label="Photos de l'article"
+            hint="Plusieurs photos possibles. Cliquez sur une vignette pour choisir celle qui sera au premier plan ; le visiteur fait défiler les autres en ouvrant l'annonce."
+            files={files}
+            main={main}
+            max={MAX_NEW_PHOTOS}
+            disabled={busy}
+            onChange={(nextFiles, nextMain) => {
+              setFiles(nextFiles);
+              setMain(nextMain);
+            }}
+            onTooMany={() =>
+              setStatus({ kind: "error", text: `${MAX_NEW_PHOTOS} photos maximum par annonce (1 au premier plan et ${MAX_SALE_EXTRAS} autres).` })
+            }
+          />
+        )}
 
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {uploading ? "Envoi…" : "Publier l'annonce"}
@@ -179,13 +206,14 @@ function SaleRow({
   const confirm = useConfirm();
   // Après l'enregistrement, run() rafraîchit la page : les champs reprennent alors les valeurs enregistrées
   const { draft, update, changed } = useDraft({ category: item.category, description: item.description });
+  const extraCount = item.extras?.length ?? 0;
 
   async function onPhoto(file: File) {
     setUploading(true);
     try {
       setStatus({ kind: "success", text: "Envoi de la photo…" });
       const image = await uploadImage(file, "sales", "photo");
-      await run(() => setSaleImage(item.id, image), item.image ? "Photo remplacée." : "Photo ajoutée.");
+      await run(() => setSaleImage(item.id, image), item.image ? "Photo principale remplacée." : "Photo ajoutée.");
     } catch (error) {
       setStatus({ kind: "error", text: error instanceof Error ? error.message : "Envoi impossible." });
     } finally {
@@ -196,7 +224,7 @@ function SaleRow({
   async function switchToDefault() {
     const ok = await confirm({
       title: "Utiliser l'image par défaut ?",
-      message: `La photo sera supprimée et remplacée par le dessin de la catégorie « ${saleCategoryTitle(item.category)} ».`,
+      message: `${extraCount > 0 ? `Les ${extraCount + 1} photos seront supprimées` : "La photo sera supprimée"} et remplacée${extraCount > 0 ? "s" : ""} par le dessin de la catégorie « ${saleCategoryTitle(item.category)} ».`,
       confirmLabel: "Utiliser l'image par défaut",
     });
     if (ok) run(() => setSaleImage(item.id, null), "Image par défaut de la catégorie utilisée.");
@@ -215,7 +243,11 @@ function SaleRow({
       onDelete={async () => {
         const ok = await confirm({
           title: "Supprimer cette annonce ?",
-          message: item.image ? "Elle sera retirée du site avec sa photo." : "Elle sera retirée du site.",
+          message: !item.image
+            ? "Elle sera retirée du site."
+            : extraCount > 0
+              ? `Elle sera retirée du site avec ses ${extraCount + 1} photos.`
+              : "Elle sera retirée du site avec sa photo.",
         });
         if (ok) run(() => removeSaleItem(item.id), "Annonce supprimée.");
       }}
@@ -249,7 +281,7 @@ function SaleRow({
         <div className={styles.imageActions}>
           <span className={styles.muted}>{item.image ? "Image : ma photo" : "Image : dessin par défaut de la catégorie"}</span>
           <label className={`btn btn-ghost ${styles.smallBtn} ${disabled ? styles.extraAddDisabled : ""}`}>
-            {item.image ? "Changer la photo" : "Mettre ma photo"}
+            {item.image ? "Changer la photo principale" : "Mettre ma photo"}
             <input
               type="file"
               accept="image/*"
@@ -269,6 +301,27 @@ function SaleRow({
           )}
         </div>
       </div>
+      {item.image && (
+        <ExtraPhotos
+          name={shortName(item.description)}
+          label="Autres photos de l'article"
+          extras={item.extras ?? []}
+          max={MAX_SALE_EXTRAS}
+          folder="sales"
+          disabled={disabled}
+          setUploading={setUploading}
+          action={action}
+          onAdd={(images) => addSaleExtras(item.id, images)}
+          onMain={(src) => setSaleMainPhoto(item.id, src)}
+          onRemove={(src) => removeSaleExtra(item.id, src)}
+        />
+      )}
     </ItemRow>
   );
+}
+
+/** Début de la description, pour nommer l'annonce dans les messages. */
+function shortName(description: string): string {
+  const text = description.trim().replace(/\s+/g, " ");
+  return text.length > 40 ? `${text.slice(0, 40)}…` : text;
 }

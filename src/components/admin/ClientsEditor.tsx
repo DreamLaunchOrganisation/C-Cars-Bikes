@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   addClientExtras,
   addClientPhoto,
@@ -10,9 +10,9 @@ import {
   setClientMainPhoto,
   updateClientPhoto,
 } from "@/actions/admin";
-import { CLIENT_CATEGORIES, MAX_CLIENT_DESCRIPTION, MAX_CLIENT_EXTRAS, type ClientCategory, type ClientPhoto, type Img } from "@/lib/content/schema";
+import { CLIENT_CATEGORIES, MAX_CLIENT_DESCRIPTION, MAX_CLIENT_EXTRAS, type ClientCategory, type ClientPhoto } from "@/lib/content/schema";
 import { ItemRow, StatusLine, useDraft } from "./parts";
-import { uploadImage } from "./uploadImage";
+import { ExtraPhotos, mainFirst, NewPhotosField, uploadPhotos, type AdminAction } from "./photos";
 import { useConfirm } from "./ConfirmDialog";
 import { useAdminAction } from "./useAdminAction";
 import styles from "./admin.module.css";
@@ -22,16 +22,6 @@ const MAX_NEW_PHOTOS = 1 + MAX_CLIENT_EXTRAS;
 
 /** Recherche sans tenir compte des majuscules ni des accents. */
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-/** Envoie les photos une par une en affichant la progression. */
-async function uploadPhotos(files: File[], setStatus: AdminAction["setStatus"]): Promise<Img[]> {
-  const images: Img[] = [];
-  for (const [i, file] of files.entries()) {
-    setStatus({ kind: "success", text: files.length > 1 ? `Envoi de la photo ${i + 1} sur ${files.length}…` : "Envoi de la photo…" });
-    images.push(await uploadImage(file, "clients", "photo"));
-  }
-  return images;
-}
 
 export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
   const action = useAdminAction();
@@ -59,8 +49,7 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
     setUploading(true);
     try {
       // La photo choisie pour le premier plan est envoyée d'abord, les autres suivent dans l'ordre choisi
-      const ordered = [files[main], ...files.filter((_, i) => i !== main)];
-      const [image, ...extras] = await uploadPhotos(ordered, setStatus);
+      const [image, ...extras] = await uploadPhotos(mainFirst(files, main), "clients", setStatus);
       if (await run(() => addClientPhoto({ title, category, description, image, extras }), "Véhicule ajouté.")) {
         setTitle("");
         setDescription("");
@@ -98,9 +87,12 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
           </select>
         </label>
         <DescriptionField value={description} onChange={setDescription} />
-        <VehiclePhotosField
+        <NewPhotosField
+          label="Photos du véhicule"
+          hint="Plusieurs photos possibles. Cliquez sur une vignette pour choisir celle qui sera au premier plan sur le site ; les autres s'affichent en plein écran."
           files={files}
           main={main}
+          max={MAX_NEW_PHOTOS}
           disabled={busy}
           onChange={(nextFiles, nextMain) => {
             setFiles(nextFiles);
@@ -174,99 +166,6 @@ export function ClientsEditor({ photos }: { photos: ClientPhoto[] }) {
   );
 }
 
-/**
- * Photos d'un nouveau véhicule : plusieurs fichiers d'un coup (ou en plusieurs fois),
- * un clic sur une vignette la met au premier plan, ✕ la retire avant l'envoi.
- */
-function VehiclePhotosField({
-  files,
-  main,
-  disabled,
-  onChange,
-  onTooMany,
-}: {
-  files: File[];
-  main: number;
-  disabled: boolean;
-  onChange: (files: File[], main: number) => void;
-  onTooMany: () => void;
-}) {
-  const previews = useMemo(() => files.map((file) => URL.createObjectURL(file)), [files]);
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
-
-  function add(picked: File[]) {
-    const next = [...files, ...picked];
-    if (next.length > MAX_NEW_PHOTOS) onTooMany();
-    onChange(next.slice(0, MAX_NEW_PHOTOS), main);
-  }
-
-  function remove(index: number) {
-    // La photo au premier plan retirée : la première restante prend sa place
-    const nextMain = index === main ? 0 : index < main ? main - 1 : main;
-    onChange(
-      files.filter((_, i) => i !== index),
-      nextMain,
-    );
-  }
-
-  return (
-    <div className={styles.field}>
-      <span>Photos du véhicule</span>
-      {files.length > 0 && (
-        <ul className={styles.newPhotos}>
-          {files.map((file, i) => (
-            <li key={previews[i]} className={`${styles.newPhoto} ${i === main ? styles.newPhotoMain : ""}`}>
-              <button
-                type="button"
-                className={styles.newPhotoPick}
-                aria-pressed={i === main}
-                aria-label={i === main ? `${file.name} : au premier plan` : `Mettre ${file.name} au premier plan`}
-                title={i === main ? "Photo au premier plan" : "Cliquer pour la mettre au premier plan"}
-                disabled={disabled}
-                onClick={() => onChange(files, i)}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local avant envoi */}
-                <img src={previews[i]} alt="" />
-                {i === main && <span className={styles.mainBadge}>★ Premier plan</span>}
-              </button>
-              <button
-                type="button"
-                className={styles.extraRemove}
-                aria-label={`Retirer ${file.name}`}
-                disabled={disabled}
-                onClick={() => remove(i)}
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {files.length < MAX_NEW_PHOTOS && (
-        <label className={`${styles.fileDrop} ${disabled ? styles.extraAddDisabled : ""}`}>
-          <span className={styles.muted}>{files.length === 0 ? "Choisir les photos…" : "Ajouter d'autres photos…"}</span>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            disabled={disabled}
-            onChange={(e) => {
-              const picked = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              if (picked.length > 0) add(picked);
-            }}
-          />
-        </label>
-      )}
-      <small className={styles.muted}>
-        Plusieurs photos possibles. Cliquez sur une vignette pour choisir celle qui sera au premier plan sur le site ; les autres
-        s&apos;affichent en plein écran.
-      </small>
-    </div>
-  );
-}
-
 /** Un véhicule : champs modifiables, autres photos, et « Enregistrer » en bas à droite de la cellule. */
 function ClientRow({
   photo,
@@ -283,7 +182,7 @@ function ClientRow({
   setUploading: (uploading: boolean) => void;
   action: AdminAction;
 }) {
-  const { run, setStatus } = action;
+  const { run } = action;
   const confirm = useConfirm();
   // Après l'enregistrement, run() rafraîchit la page : les champs reprennent alors les valeurs enregistrées
   const { draft, update, changed } = useDraft({
@@ -335,7 +234,19 @@ function ClientRow({
         </div>
         <DescriptionField value={draft.description} onChange={(description) => update({ description })} />
       </div>
-      <ClientExtras photo={photo} disabled={disabled} setUploading={setUploading} setStatus={setStatus} run={run} />
+      <ExtraPhotos
+        name={photo.title}
+        label="Autres photos du véhicule"
+        extras={photo.extras ?? []}
+        max={MAX_CLIENT_EXTRAS}
+        folder="clients"
+        disabled={disabled}
+        setUploading={setUploading}
+        action={action}
+        onAdd={(images) => addClientExtras(photo.id, images)}
+        onMain={(src) => setClientMainPhoto(photo.id, src)}
+        onRemove={(src) => removeClientExtra(photo.id, src)}
+      />
     </ItemRow>
   );
 }
@@ -354,102 +265,5 @@ function DescriptionField({ value, onChange }: { value: string; onChange: (value
       />
       <small className={styles.muted}>Une ligne qui commence par « - » s&apos;affiche comme une puce.</small>
     </label>
-  );
-}
-
-type AdminAction = ReturnType<typeof useAdminAction>;
-
-/** Autres photos du véhicule (affichées en plein écran sur le site) : vignettes, ajout, suppression. */
-function ClientExtras({
-  photo,
-  disabled,
-  setUploading,
-  setStatus,
-  run,
-}: {
-  photo: ClientPhoto;
-  disabled: boolean;
-  setUploading: (uploading: boolean) => void;
-  setStatus: AdminAction["setStatus"];
-  run: AdminAction["run"];
-}) {
-  const confirm = useConfirm();
-  const extras = photo.extras ?? [];
-  const room = MAX_CLIENT_EXTRAS - extras.length;
-
-  async function onFiles(files: File[]) {
-    if (files.length === 0) return;
-    if (files.length > room) {
-      return setStatus({ kind: "error", text: `${MAX_CLIENT_EXTRAS} photos supplémentaires maximum (encore ${room} possibles).` });
-    }
-    setUploading(true);
-    try {
-      const images = await uploadPhotos(files, setStatus);
-      await run(() => addClientExtras(photo.id, images), images.length > 1 ? "Photos ajoutées." : "Photo ajoutée.");
-    } catch (error) {
-      setStatus({ kind: "error", text: error instanceof Error ? error.message : "Envoi impossible." });
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  return (
-    <div className={styles.extras}>
-      <span className={styles.muted}>Autres photos du véhicule ({extras.length}) · ★ pour la mettre au premier plan</span>
-      <ul className={styles.extrasList}>
-        {extras.map((img, i) => (
-          <li key={img.src} className={styles.extra}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- vignette d'admin */}
-            <img src={img.src} alt={`${photo.title}, photo ${i + 2}`} loading="lazy" />
-            <button
-              type="button"
-              className={styles.extraMain}
-              aria-label={`Mettre la photo ${i + 2} de ${photo.title} au premier plan`}
-              title="Mettre au premier plan"
-              disabled={disabled}
-              onClick={() => run(() => setClientMainPhoto(photo.id, img.src), "Photo mise au premier plan.")}
-            >
-              ★
-            </button>
-            <button
-              type="button"
-              className={styles.extraRemove}
-              aria-label={`Retirer la photo ${i + 2} de ${photo.title}`}
-              disabled={disabled}
-              onClick={async () => {
-                const ok = await confirm({
-                  title: "Retirer cette photo ?",
-                  message: `Elle ne sera plus visible dans les photos de « ${photo.title} ».`,
-                  confirmLabel: "Retirer",
-                });
-                if (ok) run(() => removeClientExtra(photo.id, img.src), "Photo retirée.");
-              }}
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-        {room > 0 && (
-          <li>
-            <label className={`${styles.extraAdd} ${disabled ? styles.extraAddDisabled : ""}`} title="Ajouter des photos">
-              <span aria-hidden="true">+</span>
-              <span className="sr-only">Ajouter des photos à {photo.title}</span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="sr-only"
-                disabled={disabled}
-                onChange={(e) => {
-                  const files = Array.from(e.target.files ?? []);
-                  e.target.value = "";
-                  void onFiles(files);
-                }}
-              />
-            </label>
-          </li>
-        )}
-      </ul>
-    </div>
   );
 }
