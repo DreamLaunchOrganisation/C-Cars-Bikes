@@ -8,8 +8,11 @@ import { ReviewForm } from "./ReviewForm";
 import { ReviewList } from "./ReviewList";
 import styles from "./Reviews.module.css";
 
-/** Lien vers la page d'avis Google de l'atelier (à renseigner). */
-const REVIEWS_URL = "https://www.google.com/maps/search/?api=1&query=Cars+%26+Bikes+Trazegnies";
+/**
+ * Fiche Google Maps de l'atelier (C/CARS&BIKES), ouverte directement grâce à son identifiant (cid),
+ * au lieu d'une recherche qui affiche une liste de résultats.
+ */
+const REVIEWS_URL = "https://maps.google.com/?cid=10461268896420902478";
 
 const formatScore = (n: number) => n.toLocaleString("fr-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
