@@ -419,3 +419,59 @@
     height: 38px;
   }
 }
+
+/* ---------- Téléphone : annonces en carrousel, mêmes dimensions que « Nos clients » ---------- */
+
+.hint {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .board {
+    display: flex;
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .board::-webkit-scrollbar {
+    display: none;
+  }
+  .board > li {
+    flex: 0 0 86%;
+    scroll-snap-align: center;
+  }
+  /* Pas de soulèvement au toucher : la carte resterait décalée dans le carrousel */
+  .board .card:hover,
+  .board .card:focus-visible {
+    transform: none;
+  }
+  /* Photo + texte compact : la carte a environ la hauteur d'une carte de « Nos clients » */
+  .board .visual,
+  .board .categoryVisual {
+    aspect-ratio: 16 / 9;
+  }
+  .board .categoryVisual svg {
+    width: 52%;
+    max-height: 80%;
+  }
+  .board .body {
+    gap: 6px;
+    padding: 12px 14px 14px;
+  }
+  .board .description {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 0.88rem;
+  }
+  .hint {
+    display: block;
+    margin-top: 18px;
+    text-align: right;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+}

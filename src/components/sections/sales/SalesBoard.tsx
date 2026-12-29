@@ -85,7 +85,8 @@ export function SalesBoard({ items }: { items: SaleItem[] }) {
         </div>
       )}
 
-      <ul className={styles.grid}>
+      {/* Sur téléphone : carrousel horizontal, comme « Nos clients » */}
+      <ul className={`${styles.grid} ${styles.board}`}>
         {visible.map((item) => (
           <li key={item.id}>
             <button type="button" className={styles.card} onClick={() => open(item)}>
@@ -114,6 +115,7 @@ export function SalesBoard({ items }: { items: SaleItem[] }) {
           </li>
         ))}
       </ul>
+      {visible.length > 1 && <p className={styles.hint}>Glissez pour voir plus →</p>}
 
       <dialog
         ref={dialogRef}
